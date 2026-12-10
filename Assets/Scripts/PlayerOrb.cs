@@ -1,0 +1,137 @@
+using DG.Tweening;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+
+// Oyuncu: 3 serit arasinda zipliyan parlayan top.
+// Mobil: SwipeInput (parmak kaydirma). PC: A/D veya sol/sag ok tuslari.
+// Kalkan ve miknatis guclendirmelerinin gorselleri de burada.
+[RequireComponent(typeof(RectTransform))]
+public class PlayerOrb : MonoBehaviour
+{
+    [SerializeField] private float laneSpacing = 270f;
+    [SerializeField] private float hopDuration = 0.12f;
+    [SerializeField] private float invulnerableTime = 1f;
+    [SerializeField] private Graphic core;
+    [SerializeField] private Graphic shieldRing;
+    [SerializeField] private Graphic magnetAura;
+
+    private RectTransform rect;
+    private int lane;
+    private float invulnerableUntil;
+    private Tween magnetPulse;
+
+    public int Lane => lane;
+    public bool IsInvulnerable => Time.time < invulnerableUntil;
+    public bool HasShield { get; private set; }
+    public bool InputEnabled { get; set; } = true;
+    public float Y => rect.anchoredPosition.y;
+    public Vector2 Position => rect.anchoredPosition;
+
+    private void Awake()
+    {
+        rect = (RectTransform)transform;
+        if (shieldRing != null) shieldRing.gameObject.SetActive(false);
+        if (magnetAura != null) magnetAura.gameObject.SetActive(false);
+    }
+
+    private void Update()
+    {
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard == null) return;
+
+        if (keyboard.aKey.wasPressedThisFrame || keyboard.leftArrowKey.wasPressedThisFrame) Move(-1);
+        if (keyboard.dKey.wasPressedThisFrame || keyboard.rightArrowKey.wasPressedThisFrame) Move(1);
+    }
+
+    public void Move(int direction)
+    {
+        if (!InputEnabled || Time.timeScale == 0f) return;
+
+        int target = Mathf.Clamp(lane + direction, -1, 1);
+        rect.DOKill(true);
+        rect.localScale = Vector3.one;
+
+        if (target == lane)
+        {
+            // Kenara carpti: kucuk bir "hayir" titremesi.
+            rect.DOPunchScale(new Vector3(-0.15f, 0.1f, 0f), 0.15f, 6, 0.6f).SetLink(gameObject);
+            return;
+        }
+
+        lane = target;
+        AudioManager.Play(Sfx.Hop, Random.Range(0.95f, 1.08f), 0.6f);
+        DOTween.To(() => rect.anchoredPosition.x,
+                x => rect.anchoredPosition = new Vector2(x, rect.anchoredPosition.y),
+                lane * laneSpacing, hopDuration)
+            .SetEase(Ease.OutQuad)
+            .SetTarget(rect)
+            .SetLink(gameObject);
+        // Juice: ziplarken yatay uzayip dikey ezilir (squash & stretch).
+        rect.DOPunchScale(new Vector3(0.3f, -0.2f, 0f), hopDuration * 1.6f, 6, 0.8f).SetLink(gameObject);
+    }
+
+    // Engele carpinca: kisa sureli dokunulmazlik, top yanip soner ve buyuk punch yapar.
+    public void Hit()
+    {
+        invulnerableUntil = Time.time + invulnerableTime;
+
+        rect.DOKill(true);
+        rect.localScale = Vector3.one;
+        rect.DOPunchScale(Vector3.one * 0.5f, 0.3f, 8, 0.8f).SetLink(gameObject);
+
+        if (core == null) return;
+        DOTween.Kill(core);
+        int blinks = Mathf.Max(2, Mathf.RoundToInt(invulnerableTime / 0.1f));
+        if (blinks % 2 == 1) blinks++;
+        DOTween.To(() => core.color.a, alpha => SetAlpha(core, alpha), 0.2f, 0.1f)
+            .SetLoops(blinks, LoopType.Yoyo)
+            .SetTarget(core)
+            .SetLink(gameObject)
+            .OnComplete(() => SetAlpha(core, 1f));
+    }
+
+    public void SetShield(bool on)
+    {
+        HasShield = on;
+        if (shieldRing == null) return;
+
+        Transform ring = shieldRing.transform;
+        ring.DOKill();
+        if (on)
+        {
+            shieldRing.gameObject.SetActive(true);
+            ring.localScale = Vector3.zero;
+            ring.DOScale(1f, 0.35f).SetEase(Ease.OutBack).SetLink(gameObject);
+        }
+        else
+        {
+            // Kalkan kirilinca buyuyup kaybolur ve kisa bir dokunulmazlik verir.
+            invulnerableUntil = Time.time + 0.6f;
+            ring.DOScale(1.8f, 0.25f).SetEase(Ease.OutQuad).SetLink(gameObject)
+                .OnComplete(() => shieldRing.gameObject.SetActive(false));
+        }
+    }
+
+    public void SetMagnet(bool on)
+    {
+        if (magnetAura == null) return;
+        magnetPulse?.Kill();
+        magnetAura.gameObject.SetActive(on);
+        if (!on) return;
+
+        Transform aura = magnetAura.transform;
+        aura.localScale = Vector3.one * 0.9f;
+        magnetPulse = aura.DOScale(1.1f, 0.4f)
+            .SetEase(Ease.InOutSine)
+            .SetLoops(-1, LoopType.Yoyo)
+            .SetLink(gameObject);
+    }
+
+    private static void SetAlpha(Graphic graphic, float alpha)
+    {
+        Color color = graphic.color;
+        color.a = alpha;
+        graphic.color = color;
+    }
+}

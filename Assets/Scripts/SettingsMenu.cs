@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // Settings ekrani: ses seviyesi, muzik ac/kapa, grafik kalitesi. Ayarlar PlayerPrefs'e kaydedilir.
-// Main Menu ve ileride Pause ekrani ayni scripti kullanir.
+// Main Menu ve Pause ekrani ayni scripti kullanir.
 public class SettingsMenu : MonoBehaviour
 {
     private const string VolumeKey = "MasterVolume";
@@ -14,7 +14,6 @@ public class SettingsMenu : MonoBehaviour
     [SerializeField] private Slider volumeSlider;
     [SerializeField] private Toggle musicToggle;
     [SerializeField] private TMP_Dropdown qualityDropdown;
-    [SerializeField] private AudioSource musicSource;
 
     private void Start()
     {
@@ -76,6 +75,6 @@ public class SettingsMenu : MonoBehaviour
 
     private void ApplyMusic(bool isOn)
     {
-        if (musicSource != null) musicSource.mute = !isOn;
+        AudioManager.SetMusicOn(isOn);
     }
 }

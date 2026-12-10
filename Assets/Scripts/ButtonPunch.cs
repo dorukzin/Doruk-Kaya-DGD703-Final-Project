@@ -30,6 +30,7 @@ public class ButtonPunch : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
 
     public void Punch()
     {
+        AudioManager.Play(Sfx.Click);
         transform.DOKill();
         transform.localScale = baseScale;
         // SetUpdate(true): oyun durdurulsa bile (timeScale = 0) calisir.

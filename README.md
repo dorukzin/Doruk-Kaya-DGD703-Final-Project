@@ -10,20 +10,22 @@ Figma board: [LEAPLINE - DGD703 UI Board](https://www.figma.com/design/GlZMuGucr
 
 ## 1. Concept
 
-LEAPLINE is a short, portrait-mode arcade game for phones. A glowing orb rushes up a track made of three neon lines. The player taps the left or right half of the screen to **leap** the orb to the next line, dodging pink barriers and collecting yellow sparks. A run lasts about a minute: the goal is to catch 30 sparks before losing all your lives.
+LEAPLINE is a short, portrait-mode arcade game for phones. A glowing orb rushes up a track made of three neon lines. The player swipes left or right to **leap** the orb to the next line, dodging pink barriers and collecting yellow sparks. The run never ends on its own: the track keeps getting faster, and the goal is to beat your best score before you lose all your lives.
 
 ## 2. Core Mechanic
 
-- **The player:** leaps the orb left or right between three lanes while the track scrolls upward and speeds up over time.
-- **Win when:** 30 sparks are collected.
+- **The player:** leaps the orb left or right between three lanes while the track scrolls and keeps speeding up with no limit (a "SPEED UP!" alert every 15 seconds).
+- **Score:** each spark is worth 1 point times the combo multiplier. Every 5 sparks in a row raise the multiplier (up to x5); missing a spark or hitting a barrier resets it.
+- **Power-ups:** **Shield (S)** absorbs one hit. **Magnet (M)** pulls in sparks from the other lanes for 7 seconds.
+- **Goal:** endless mode, so there is no win screen. Beat your best score, which is saved and shown on the Main Menu.
 - **Lose when:** lives reach 0 (the player starts with 3 lives; hitting a barrier costs 1 life).
 
 ## 3. Controls
 
 | Key / Input | Action |
 |---|---|
-| Tap left half of screen / A / ← | Leap one lane left |
-| Tap right half of screen / D / → | Leap one lane right |
+| Swipe left / A / ← | Leap one lane left |
+| Swipe right / D / → | Leap one lane right (a long swipe crosses two lanes) |
 | Pause button (top-right) / ESC | Pause |
 
 ## 4. UI Vision
@@ -53,12 +55,15 @@ LEAPLINE is a short, portrait-mode arcade game for phones. A glowing orb rushes 
 ```
 Assets/
   Scenes/    Splash, MainMenu, Game
-  Scripts/   ButtonPunch, TitleBreathe, MainMenuController, SettingsMenu, SplashLoader
-    Editor/  LeaplineSceneBuilder (Tools > LEAPLINE > Build Splash + Main Menu)
-  Art/UI/    UI_Background_Gradient, UI_Button_Rounded, UI_Panel_Rounded, UI_Bar_Fill, UI_Glow_Soft, UI_Circle
+  Scripts/   ButtonPunch, TitleBreathe, OrbHop, PanelAnimator, MainMenuController, SettingsMenu, SplashLoader,
+             GameManager, GameHud, PlayerOrb, SwipeInput, UIBurst, AudioManager, AudioLibrary
+    Editor/  LeaplineSceneBuilder (Tools > LEAPLINE > Build All Scenes), LeaplineAudioBuilder
+  Art/UI/    UI_Background_Gradient, UI_Button_Rounded, UI_Panel_Rounded, UI_Bar_Fill, UI_Glow_Soft, UI_Circle,
+             UI_Heart, UI_Ring
   Fonts/
   Prefabs/
-  Audio/
+  Audio/     SFX/ (SFX_Hop, SFX_Spark, SFX_Hit, ...), Music/ (MUS_Neon_Loop)
+  Resources/ AudioLibrary (list of all sounds, loaded by AudioManager), DOTweenSettings
   Plugins/   DOTween (Demigiant), left where it installs itself
 ```
 
@@ -70,12 +75,12 @@ Assets/
 
 | # | Screen | What's on it | Goes to | Status |
 |---|---|---|---|---|
-| 1 | Splash | LEAPLINE logo, tagline, loading bar | Main Menu (auto) | In Unity |
-| 2 | Main Menu | Title, tagline, Play, Settings, Quit, version | Game, Settings | In Unity |
-| 3 | Settings | Volume slider, music toggle, quality dropdown, Back | Main Menu / Pause | In Unity |
-| 4 | Game HUD | Spark counter (x/30), timer, 3 heart icons, Pause button | Pause, Game Over / Win | Wireframed |
-| 5 | Pause | Resume, Settings, Main Menu | Game, Settings, Main Menu | Wireframed |
-| 6 | Game Over / Win | "You Win!" or "Game Over", sparks collected, best score, Restart, Main Menu | Game, Main Menu | Wireframed |
+| 1 | Splash | LEAPLINE logo, tagline, loading bar | Main Menu (auto, after fade-out) | Done |
+| 2 | Main Menu | Title, tagline, best score, Play, Settings, Quit, version | Game, Settings | In Unity |
+| 3 | Settings | Volume slider, music toggle, quality dropdown (Low / High), Back | Main Menu / Pause | Done |
+| 4 | Game HUD | Score, timer, 3 hearts, combo multiplier, magnet timer, Pause button; 3-2-1 countdown with a swipe hint | Pause, Game Over | In Unity |
+| 5 | Pause | Resume, Settings, Main Menu | Game, Settings, Main Menu | In Unity |
+| 6 | Game Over | "Game Over", score, "NEW BEST!" on a record, best score, time, Restart, Main Menu | Game, Main Menu | In Unity |
 
 Status: Planned / Wireframed / In Unity / Done
 
@@ -86,12 +91,21 @@ Status: Planned / Wireframed / In Unity / Done
 | 1 | All menu buttons | Punch scale + hover grow | Click / pointer enter | DOPunchScale, DOScale | Done |
 | 2 | Main Menu title | Breathing | Always (loop) | DOScale + SetLoops(-1, Yoyo) | Done |
 | 3 | Main Menu buttons | Staggered pop-in | Scene start | DOScale + SetEase(OutBack) + SetDelay | Done |
-| 4 | Settings window | Scale in / scale out | Open / Back | DOScale (OutBack / InBack) | Done |
-| 5 | Splash | Logo pops in, bar fills, logo punches | Scene start | Sequence, DOTween.To (fillAmount), DOPunchScale | Done |
+| 4 | Settings panel | Fades in and pops open (0.3 s); fades out and shrinks faster on close (0.15 s) | Open / Back | DOTween.To (CanvasGroup alpha), DOScale (OutBack / InBack) | Done |
+| 5 | Splash | Logo scales up and fades in, bar fills, logo and bar punch when full, screen fades out | Scene start | Sequence, DOTween.To (alpha, fillAmount), DOScale, DOPunchScale | Done |
 | 6 | Main Menu orb | Hops between the three neon lanes with a squash, glow pulses | Always (loop) | Sequence + SetLoops(-1), DOTween.To (OutBack), DOPunchScale | Done |
-| 7 | Spark counter (HUD) | Pop + yellow flash | Spark collected | DOPunchScale, DOColor | Planned |
-| 8 | Hearts (HUD) | Shake + fade out | Life lost | DOShakeScale, DOFade | Planned |
-| 9 | Game Over / Win panel | Scale in + fade | Game ends | DOScale, DOFade | Planned |
+| 7 | Score counter (HUD) | Pop + gold flash | Spark collected | DOPunchScale, DOTween.To (color) | Done |
+| 8 | Hearts (HUD) | Shake + fade out | Life lost | DOShakeScale, DOTween.To (alpha) | Done |
+| 9 | Game Over panel | Pops in with a fade, score ticks up, "NEW BEST!" pulses on a record | Game ends | PanelAnimator, DOTween.To (int), DOScale + SetLoops | Done |
+| 10 | Player orb | Squash and stretch on every hop, wobble at the edge, blinks after a hit | Swipe / A-D / arrow keys | DOTween.To (OutQuad), DOPunchScale, SetLoops (Yoyo) | Done |
+| 11 | Track | Screen shake, barrier shrinks away | Barrier hit | DOShakePosition, DOScale (InBack) | Done |
+| 12 | Pause panel | Fades in and pops; game time stops | Pause button / Esc | PanelAnimator, SetUpdate(true) | Done |
+| 13 | Countdown | 3-2-1-GO! numbers shrink in with a beep, swipe hint fades out | Game start | Sequence, DOScale (OutBack), DOTween.To (alpha) | Done |
+| 14 | Sparks, hits, power-ups | Particle burst of small squares flying out, spinning and shrinking | Spark / hit / power-up | Sequence, DOTween.To (position), DOScale, DORotate | Done |
+| 15 | Combo text (HUD) | "x2" to "x5" slams in from big to normal, fades on reset | Multiplier changes | DOScale (OutBack), DOTween.To (alpha) | Done |
+| 16 | Speed up | "SPEED UP!" banner pops, lanes flash bright | Every 15 s | DOScale, Sequence on lane colours | Done |
+| 17 | Shield / Magnet | Shield ring pops on and bursts when broken; magnet aura pulses, sparks fly to the orb | Power-up picked / used | DOScale, SetLoops (Yoyo), DOTween.To (position) | Done |
+| 18 | Sound | Music loop + hop, spark (pitch rises with combo), hit, countdown, power-up, speed-up, game-over and click sounds | Every action | AudioSource (Settings volume / music toggle) | Done |
 
 ## 9. Playtest
 
@@ -112,4 +126,5 @@ Status: Planned / Wireframed / In Unity / Done
 | DOTween (HOTween v2) by Demigiant | https://assetstore.unity.com/packages/tools/animation/dotween-hotween-v2-27676 | Free, Unity Asset Store EULA |
 | Liberation Sans (via TextMesh Pro) | https://github.com/liberationfonts/liberation-fonts | SIL Open Font License 1.1 |
 | UI sprites (`UI_*.png`) | Generated by my editor script | Own work |
+| Music and sound effects (`MUS_*.wav`, `SFX_*.wav`) | Synthesised in code by `LeaplineAudioBuilder` | Own work |
 | Moodboard reference screenshots (Figma) | Official Steam store screenshots of Geometry Dash, Super Hexagon, Thumper, Mini Metro, Neon White, Tetris Effect: Connected, Celeste, Hades | Used for reference only, © their owners |

@@ -1,4 +1,5 @@
 using DG.Tweening;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -6,9 +7,9 @@ using UnityEngine.SceneManagement;
 // Sahne gecisleri kisa bir gecikmeyle yapilir ki butonun punch animasyonu gorunsun.
 public class MainMenuController : MonoBehaviour
 {
-    [SerializeField] private GameObject settingsPanel;
-    [SerializeField] private RectTransform settingsWindow;
+    [SerializeField] private PanelAnimator settingsPanel;
     [SerializeField] private RectTransform buttonGroup;
+    [SerializeField] private TextMeshProUGUI bestText;
     [SerializeField] private string gameSceneName = "Game";
     [SerializeField] private float clickDelay = 0.25f;
 
@@ -16,8 +17,18 @@ public class MainMenuController : MonoBehaviour
 
     private void Start()
     {
-        if (settingsPanel != null) settingsPanel.SetActive(false);
+        Time.timeScale = 1f; // oyundan Pause ile donulduyse diye
+        if (settingsPanel != null) settingsPanel.HideInstant();
         PlayButtonsIntro();
+        ShowBest();
+    }
+
+    private void ShowBest()
+    {
+        if (bestText == null) return;
+        int best = GameManager.BestScore;
+        bestText.gameObject.SetActive(best > 0);
+        bestText.text = "BEST " + best;
     }
 
     // Juice: butonlar sirayla "pop" ederek ekrana gelir.
@@ -55,37 +66,15 @@ public class MainMenuController : MonoBehaviour
         isLeaving = false;
     }
 
-    // Juice: Settings penceresi kucukten buyuyerek acilir.
+    // Settings paneli: fade in + pop ile acilir, daha hizli kapanir (PanelAnimator).
     public void OpenSettings()
     {
-        if (settingsPanel == null) return;
-        settingsPanel.SetActive(true);
-
-        if (settingsWindow == null) return;
-        settingsWindow.DOKill();
-        settingsWindow.localScale = Vector3.one * 0.8f;
-        settingsWindow.DOScale(1f, 0.3f)
-            .SetEase(Ease.OutBack)
-            .SetUpdate(true)
-            .SetLink(settingsWindow.gameObject);
+        if (settingsPanel != null) settingsPanel.Open();
     }
 
     public void CloseSettings()
     {
-        if (settingsPanel == null) return;
-
-        if (settingsWindow == null)
-        {
-            settingsPanel.SetActive(false);
-            return;
-        }
-
-        settingsWindow.DOKill();
-        settingsWindow.DOScale(0.8f, 0.15f)
-            .SetEase(Ease.InBack)
-            .SetUpdate(true)
-            .SetLink(settingsWindow.gameObject)
-            .OnComplete(() => settingsPanel.SetActive(false));
+        if (settingsPanel != null) settingsPanel.Hide();
     }
 
     public void Quit()
