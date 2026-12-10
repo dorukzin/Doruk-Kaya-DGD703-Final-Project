@@ -103,7 +103,7 @@ Status: Planned / Wireframed / In Unity / Done
 
 ## 10. AI Use
 
-- **Claude (Claude Code, Anthropic):** brainstorming the game concept, drafting this README, writing the DOTween juice scripts (`ButtonPunch`, `TitleBreathe`, `OrbHop`, `SplashLoader`, `MainMenuController`, `SettingsMenu`) and the editor script that builds the Splash and Main Menu scenes, and building the Figma board (layout, wireframes and screen flow) through Figma's plugin API. I reviewed and tested everything in Unity.
+- **Claude, ChatGPT:** I only used Claude and ChatGPT for writing the README and getting help with setting up some systems.
 
 ## 11. Credits & Licences
 
