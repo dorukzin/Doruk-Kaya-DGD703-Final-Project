@@ -21,10 +21,16 @@ public static class LeaplineSceneBuilder
     private const string MainMenuPath = "Assets/Scenes/MainMenu.unity";
     private const string GamePath = "Assets/Scenes/Game.unity";
 
-    private const string BackgroundPath = "Assets/Art/UI/UI_Background_Menu.png";
+    private const string BackgroundPath = "Assets/Art/UI/UI_Background_Gradient.png";
     private const string ButtonSpritePath = "Assets/Art/UI/UI_Button_Rounded.png";
     private const string PanelSpritePath = "Assets/Art/UI/UI_Panel_Rounded.png";
     private const string BarFillPath = "Assets/Art/UI/UI_Bar_Fill.png";
+    private const string GlowSpritePath = "Assets/Art/UI/UI_Glow_Soft.png";
+    private const string CircleSpritePath = "Assets/Art/UI/UI_Circle.png";
+    private const string TitleGlowMaterialPath = "Assets/Fonts/TitleGlow.mat";
+
+    // Serit x konumlari (1080 genislikte 3 serit), Figma hi-fi ile ayni.
+    private const float LaneSpacing = 270f;
 
     // Style guide paleti (menude kullanilanlar). Oyun ici: Pink #FF4F9A (can/tehlike), Spark #FFD23F (kivilcim/skor).
     private static readonly Color Night = Hex("#0B0D1F");
@@ -36,6 +42,8 @@ public static class LeaplineSceneBuilder
     private static Sprite panelSprite;
     private static Sprite barFillSprite;
     private static Sprite backgroundSprite;
+    private static Sprite glowSprite;
+    private static Sprite circleSprite;
 
     [MenuItem("Tools/LEAPLINE/Build Splash + Main Menu")]
     public static void BuildAll()
@@ -51,6 +59,7 @@ public static class LeaplineSceneBuilder
             return;
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
 
+        titleGlow = null;
         PrepareSprites();
         BuildSplash();
         BuildMainMenu();
@@ -71,6 +80,7 @@ public static class LeaplineSceneBuilder
 
         var logo = CreateText("LogoText", GameTitle, canvas, 150f, FontStyles.Bold, Mint);
         logo.characterSpacing = 10f;
+        logo.fontSharedMaterial = TitleGlowMaterial(logo);
         SetRect(logo.rectTransform, Center, Center, Center, new Vector2(0f, 120f), new Vector2(1000f, 220f));
 
         var tagline = CreateText("TaglineText", Tagline, canvas, 44f, FontStyles.Normal, Soft);
@@ -119,22 +129,22 @@ public static class LeaplineSceneBuilder
         Transform canvas = CreateCanvas("MainMenuCanvas");
         CreateEventSystem();
         CreateBackground(canvas);
+        CreateLanes(canvas, 630f);
+        CreateOrb(canvas, -930f);
 
-        // Baslik: ust-orta, nefes alir
-        var title = CreateText("TitleText", GameTitle, canvas, 140f, FontStyles.Bold, Mint);
-        SetRect(title.rectTransform, TopCenter, TopCenter, TopCenter, new Vector2(0f, -260f), new Vector2(1000f, 240f));
-        title.enableAutoSizing = true;
-        title.fontSizeMin = 70f;
-        title.fontSizeMax = 140f;
-        title.characterSpacing = 10f;
+        // Baslik: ust-orta, glow'lu, nefes alir
+        var title = CreateText("TitleText", GameTitle, canvas, 138f, FontStyles.Bold, Mint);
+        SetRect(title.rectTransform, TopCenter, TopCenter, TopCenter, new Vector2(0f, -230f), new Vector2(1000f, 220f));
+        title.characterSpacing = 8f;
+        title.fontSharedMaterial = TitleGlowMaterial(title);
         title.gameObject.AddComponent<TitleBreathe>();
 
-        var tagline = CreateText("TaglineText", Tagline, canvas, 44f, FontStyles.Normal, Soft);
-        SetRect(tagline.rectTransform, TopCenter, TopCenter, TopCenter, new Vector2(0f, -500f), new Vector2(900f, 80f));
+        var tagline = CreateText("TaglineText", Tagline, canvas, 44f, FontStyles.Normal, new Color(Soft.r, Soft.g, Soft.b, 0.8f));
+        SetRect(tagline.rectTransform, TopCenter, TopCenter, TopCenter, new Vector2(0f, -440f), new Vector2(900f, 80f));
 
         // Butonlar: alt-orta (basparmak bolgesi)
         var buttonGroup = CreateRect("ButtonGroup", canvas);
-        SetRect(buttonGroup, BottomCenter, BottomCenter, BottomCenter, new Vector2(0f, 260f), new Vector2(720f, 560f));
+        SetRect(buttonGroup, BottomCenter, BottomCenter, BottomCenter, new Vector2(0f, 100f), new Vector2(720f, 560f));
 
         var playButton = CreateButton("PlayButton", "PLAY", buttonGroup, true);
         StackInGroup(playButton, 0);
@@ -353,6 +363,85 @@ public static class LeaplineSceneBuilder
         fitter.aspectRatio = backgroundSprite != null ? backgroundSprite.rect.width / backgroundSprite.rect.height : 9f / 16f;
     }
 
+    // 3 neon serit: ince cizgi + arkasinda yumusak glow. topOffset = ekranin ustunden baslangic.
+    private static void CreateLanes(Transform canvas, float topOffset)
+    {
+        var lanes = CreateRect("Lanes", canvas);
+        lanes.anchorMin = Vector2.zero;
+        lanes.anchorMax = Vector2.one;
+        lanes.offsetMin = Vector2.zero;
+        lanes.offsetMax = new Vector2(0f, -topOffset);
+
+        for (int i = 0; i < 3; i++)
+        {
+            float x = (i - 1) * LaneSpacing;
+            var glow = CreateRect($"Lane{i + 1}Glow", lanes);
+            SetStripe(glow, x, 70f);
+            AddImage(glow, glowSprite, new Color(Mint.r, Mint.g, Mint.b, 0.10f)).type = Image.Type.Simple;
+
+            var line = CreateRect($"Lane{i + 1}", lanes);
+            SetStripe(line, x, 6f);
+            AddImage(line, barFillSprite, new Color(Mint.r, Mint.g, Mint.b, 0.35f));
+        }
+    }
+
+    private static void SetStripe(RectTransform rt, float x, float width)
+    {
+        rt.anchorMin = new Vector2(0.5f, 0f);
+        rt.anchorMax = new Vector2(0.5f, 1f);
+        rt.pivot = Center;
+        rt.anchoredPosition = new Vector2(x, 0f);
+        rt.sizeDelta = new Vector2(width, 0f);
+    }
+
+    // Parlayan top: serit ortasinda, seritler arasinda ziplar (OrbHop), glow'u nefes alir.
+    private static void CreateOrb(Transform canvas, float yFromTop)
+    {
+        var orb = CreateRect("Orb", canvas);
+        SetRect(orb, TopCenter, TopCenter, Center, new Vector2(0f, yFromTop), new Vector2(64f, 64f));
+        orb.gameObject.AddComponent<OrbHop>();
+        var hop = new SerializedObject(orb.GetComponent<OrbHop>());
+        hop.FindProperty("laneSpacing").floatValue = LaneSpacing;
+        hop.ApplyModifiedPropertiesWithoutUndo();
+
+        var glow = CreateRect("OrbGlow", orb);
+        SetRect(glow, Center, Center, Center, Vector2.zero, new Vector2(260f, 260f));
+        AddImage(glow, glowSprite, new Color(Mint.r, Mint.g, Mint.b, 0.55f));
+        glow.gameObject.AddComponent<TitleBreathe>();
+
+        var core = CreateRect("OrbCore", orb);
+        Stretch(core, 0f);
+        AddImage(core, circleSprite, Mint);
+    }
+
+    private static Image AddImage(RectTransform rt, Sprite sprite, Color color)
+    {
+        var image = rt.gameObject.AddComponent<Image>();
+        image.sprite = sprite;
+        image.color = color;
+        image.raycastTarget = false;
+        return image;
+    }
+
+    // TMP glow malzemesi: font materyalinin kopyasi + mint Glow. BuildAll basina bir kez uretilir.
+    private static Material titleGlow;
+
+    private static Material TitleGlowMaterial(TextMeshProUGUI tmp)
+    {
+        if (titleGlow != null) return titleGlow;
+        AssetDatabase.DeleteAsset(TitleGlowMaterialPath);
+        var material = new Material(tmp.fontSharedMaterial) { name = "TitleGlow" };
+        material.EnableKeyword("GLOW_ON");
+        material.SetColor("_GlowColor", new Color(Mint.r, Mint.g, Mint.b, 0.75f));
+        material.SetFloat("_GlowOffset", 0f);
+        material.SetFloat("_GlowInner", 0.1f);
+        material.SetFloat("_GlowOuter", 0.55f);
+        material.SetFloat("_GlowPower", 0.6f);
+        AssetDatabase.CreateAsset(material, TitleGlowMaterialPath);
+        titleGlow = material;
+        return material;
+    }
+
     private static Button CreateButton(string name, string label, Transform parent, bool primary)
     {
         var rt = CreateRect(name, parent);
@@ -414,9 +503,13 @@ public static class LeaplineSceneBuilder
         if (!File.Exists(ButtonSpritePath)) WriteRoundedRect(ButtonSpritePath, 128, 40);
         if (!File.Exists(PanelSpritePath)) WriteRoundedRect(PanelSpritePath, 128, 28);
         if (!File.Exists(BarFillPath)) WriteSolid(BarFillPath, 8);
+        if (!File.Exists(GlowSpritePath)) WriteGlow(GlowSpritePath, 128);
+        if (!File.Exists(CircleSpritePath)) WriteRoundedRect(CircleSpritePath, 64, 32);
         AssetDatabase.Refresh();
 
         backgroundSprite = ConfigureSprite(BackgroundPath, 512, Vector4.zero);
+        glowSprite = ConfigureSprite(GlowSpritePath, 128, Vector4.zero);
+        circleSprite = ConfigureSprite(CircleSpritePath, 64, Vector4.zero);
         buttonSprite = ConfigureSprite(ButtonSpritePath, 128, new Vector4(48f, 48f, 48f, 48f));
         panelSprite = ConfigureSprite(PanelSpritePath, 128, new Vector4(36f, 36f, 36f, 36f));
         barFillSprite = ConfigureSprite(BarFillPath, 32, Vector4.zero);
@@ -460,6 +553,23 @@ public static class LeaplineSceneBuilder
         for (int y = 0; y < size; y++)
             for (int x = 0; x < size; x++)
                 texture.SetPixel(x, y, Color.white);
+        SavePng(texture, path);
+    }
+
+    // Merkezden disari yumusakca solan beyaz daire (glow icin, Image rengiyle boyanir).
+    private static void WriteGlow(string path, int size)
+    {
+        var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        float half = size / 2f;
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(half, half)) / half;
+                float alpha = Mathf.Pow(Mathf.Clamp01(1f - d), 2f);
+                texture.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+            }
+        }
         SavePng(texture, path);
     }
 

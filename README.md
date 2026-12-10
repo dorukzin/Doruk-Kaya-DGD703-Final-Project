@@ -55,7 +55,7 @@ Assets/
   Scenes/    Splash, MainMenu, Game
   Scripts/   ButtonPunch, TitleBreathe, MainMenuController, SettingsMenu, SplashLoader
     Editor/  LeaplineSceneBuilder (Tools > LEAPLINE > Build Splash + Main Menu)
-  Art/UI/    UI_Background_Menu, UI_Button_Rounded, UI_Panel_Rounded, UI_Bar_Fill
+  Art/UI/    UI_Background_Gradient, UI_Button_Rounded, UI_Panel_Rounded, UI_Bar_Fill, UI_Glow_Soft, UI_Circle
   Fonts/
   Prefabs/
   Audio/
@@ -88,9 +88,10 @@ Status: Planned / Wireframed / In Unity / Done
 | 3 | Main Menu buttons | Staggered pop-in | Scene start | DOScale + SetEase(OutBack) + SetDelay | Done |
 | 4 | Settings window | Scale in / scale out | Open / Back | DOScale (OutBack / InBack) | Done |
 | 5 | Splash | Logo pops in, bar fills, logo punches | Scene start | Sequence, DOTween.To (fillAmount), DOPunchScale | Done |
-| 6 | Spark counter (HUD) | Pop + yellow flash | Spark collected | DOPunchScale, DOColor | Planned |
-| 7 | Hearts (HUD) | Shake + fade out | Life lost | DOShakeScale, DOFade | Planned |
-| 8 | Game Over / Win panel | Scale in + fade | Game ends | DOScale, DOFade | Planned |
+| 6 | Main Menu orb | Hops between the three neon lanes with a squash, glow pulses | Always (loop) | Sequence + SetLoops(-1), DOTween.To (OutBack), DOPunchScale | Done |
+| 7 | Spark counter (HUD) | Pop + yellow flash | Spark collected | DOPunchScale, DOColor | Planned |
+| 8 | Hearts (HUD) | Shake + fade out | Life lost | DOShakeScale, DOFade | Planned |
+| 9 | Game Over / Win panel | Scale in + fade | Game ends | DOScale, DOFade | Planned |
 
 ## 9. Playtest
 
@@ -102,7 +103,7 @@ Status: Planned / Wireframed / In Unity / Done
 
 ## 10. AI Use
 
-- **Claude (Claude Code, Anthropic):** brainstorming the game concept, drafting this README, writing the DOTween juice scripts (`ButtonPunch`, `TitleBreathe`, `SplashLoader`, `MainMenuController`, `SettingsMenu`) and the editor script that builds the Splash and Main Menu scenes, and building the Figma board (layout, wireframes and screen flow) through Figma's plugin API. I reviewed and tested everything in Unity.
+- **Claude (Claude Code, Anthropic):** brainstorming the game concept, drafting this README, writing the DOTween juice scripts (`ButtonPunch`, `TitleBreathe`, `OrbHop`, `SplashLoader`, `MainMenuController`, `SettingsMenu`) and the editor script that builds the Splash and Main Menu scenes, and building the Figma board (layout, wireframes and screen flow) through Figma's plugin API. I reviewed and tested everything in Unity.
 
 ## 11. Credits & Licences
 
