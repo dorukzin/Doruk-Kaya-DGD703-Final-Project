@@ -3,45 +3,71 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Oyun ici HUD: skor, sure, 3 kalp, kombo carpani ve miknatis suresi.
+// Oyun ici HUD: skor (ortada), bu oyunda toplanan kivilcim (sol ustte, magaza parasi),
+// sure, 3 kalp, kombo carpani ve miknatis suresi.
 public class GameHud : MonoBehaviour
 {
+    [SerializeField] private CanvasGroup group;
     [SerializeField] private TextMeshProUGUI scoreText;
-    [SerializeField] private RectTransform scoreCounter;
-    [SerializeField] private Image scoreCounterBackground;
+    [SerializeField] private TextMeshProUGUI sparkText;
+    [SerializeField] private RectTransform sparkCounter;
+    [SerializeField] private Image sparkCounterBackground;
     [SerializeField] private TextMeshProUGUI timerText;
     [SerializeField] private Image[] hearts;
     [SerializeField] private TextMeshProUGUI comboText;
     [SerializeField] private Image magnetBar;
 
-    // Koyu altin: sari skor yazisi flas sirasinda da okunur kalsin.
+    // Koyu altin: sari yazi flas sirasinda da okunur kalsin.
     private static readonly Color FlashColor = new Color(0.45f, 0.36f, 0.08f, 1f);
     private Color counterBaseColor;
     private int shownMultiplier = 1;
 
     private void Awake()
     {
-        if (scoreCounterBackground != null) counterBaseColor = scoreCounterBackground.color;
+        if (sparkCounterBackground != null) counterBaseColor = sparkCounterBackground.color;
         if (comboText != null) comboText.alpha = 0f;
         SetMagnet(0f);
     }
 
-    // Juice: kivilcim toplaninca sayac punch yapar ve sari parlar.
+    // Juice: HUD oyun acilirken yumusakca belirir (menuden gecis kesintisiz gorunsun).
+    public void FadeIn(float duration)
+    {
+        if (group == null) return;
+        group.alpha = 0f;
+        DOTween.To(() => group.alpha, value => group.alpha = value, 1f, duration)
+            .SetTarget(group)
+            .SetLink(gameObject);
+    }
+
+    // Juice: skor artinca hafif punch.
     public void SetScore(int score, bool animate)
     {
-        if (scoreText != null) scoreText.text = score.ToString();
+        if (scoreText == null) return;
+        scoreText.text = score.ToString();
         if (!animate) return;
 
-        if (scoreCounter != null)
+        Transform t = scoreText.transform;
+        t.DOKill(true);
+        t.localScale = Vector3.one;
+        t.DOPunchScale(Vector3.one * 0.15f, 0.25f, 6, 0.8f).SetLink(gameObject);
+    }
+
+    // Juice: kivilcim toplaninca sayac punch yapar ve altin rengi parlar.
+    public void SetSparks(int sparks, bool animate)
+    {
+        if (sparkText != null) sparkText.text = sparks.ToString();
+        if (!animate) return;
+
+        if (sparkCounter != null)
         {
-            scoreCounter.DOKill(true);
-            scoreCounter.localScale = Vector3.one;
-            scoreCounter.DOPunchScale(Vector3.one * 0.25f, 0.3f, 8, 0.8f).SetLink(gameObject);
+            sparkCounter.DOKill(true);
+            sparkCounter.localScale = Vector3.one;
+            sparkCounter.DOPunchScale(Vector3.one * 0.25f, 0.3f, 8, 0.8f).SetLink(gameObject);
         }
 
-        if (scoreCounterBackground != null)
+        if (sparkCounterBackground != null)
         {
-            Image background = scoreCounterBackground;
+            Image background = sparkCounterBackground;
             DOTween.Kill(background);
             background.color = FlashColor;
             DOTween.To(() => background.color, color => background.color = color, counterBaseColor, 0.35f)

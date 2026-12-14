@@ -1,15 +1,17 @@
+using System;
 using DG.Tweening;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-// Oyuncu: 3 serit arasinda zipliyan parlayan top.
+// Oyuncu: seritler arasinda ziplayan parlayan top. Serit sayisi oyun sirasinda artabilir,
+// bu yuzden x konumu her karede LaneField'dan okunur (seritler kayinca top da kayar).
 // Mobil: SwipeInput (parmak kaydirma). PC: A/D veya sol/sag ok tuslari.
 // Kalkan ve miknatis guclendirmelerinin gorselleri de burada.
 [RequireComponent(typeof(RectTransform))]
 public class PlayerOrb : MonoBehaviour
 {
-    [SerializeField] private float laneSpacing = 270f;
+    [SerializeField] private LaneField lanes;
     [SerializeField] private float hopDuration = 0.12f;
     [SerializeField] private float invulnerableTime = 1f;
     [SerializeField] private Graphic core;
@@ -18,6 +20,8 @@ public class PlayerOrb : MonoBehaviour
 
     private RectTransform rect;
     private int lane;
+    private float visualLane;
+    private Tween hopTween;
     private float invulnerableUntil;
     private Tween magnetPulse;
 
@@ -44,11 +48,33 @@ public class PlayerOrb : MonoBehaviour
         if (keyboard.dKey.wasPressedThisFrame || keyboard.rightArrowKey.wasPressedThisFrame) Move(1);
     }
 
+    private void LateUpdate()
+    {
+        if (lanes == null || lanes.Count == 0) return;
+        rect.anchoredPosition = new Vector2(lanes.XAt(visualLane), rect.anchoredPosition.y);
+    }
+
+    public void SetLane(int value)
+    {
+        hopTween?.Kill();
+        lane = value;
+        visualLane = value;
+    }
+
+    // Sola serit eklenince butun serit numaralari bir kayar; top yerinde kalir.
+    public void ShiftLane(int delta)
+    {
+        hopTween?.Kill();
+        lane += delta;
+        visualLane += delta;
+        if (!Mathf.Approximately(visualLane, lane)) HopTo(lane, hopDuration * 0.5f);
+    }
+
     public void Move(int direction)
     {
-        if (!InputEnabled || Time.timeScale == 0f) return;
+        if (!InputEnabled || Time.timeScale == 0f || lanes == null || lanes.Count == 0) return;
 
-        int target = Mathf.Clamp(lane + direction, -1, 1);
+        int target = Mathf.Clamp(lane + direction, 0, lanes.Count - 1);
         rect.DOKill(true);
         rect.localScale = Vector3.one;
 
@@ -60,15 +86,39 @@ public class PlayerOrb : MonoBehaviour
         }
 
         lane = target;
-        AudioManager.Play(Sfx.Hop, Random.Range(0.95f, 1.08f), 0.6f);
-        DOTween.To(() => rect.anchoredPosition.x,
-                x => rect.anchoredPosition = new Vector2(x, rect.anchoredPosition.y),
-                lane * laneSpacing, hopDuration)
-            .SetEase(Ease.OutQuad)
-            .SetTarget(rect)
-            .SetLink(gameObject);
+        AudioManager.Play(Sfx.Hop, UnityEngine.Random.Range(0.95f, 1.08f), 0.6f);
+        HopTo(lane, hopDuration);
         // Juice: ziplarken yatay uzayip dikey ezilir (squash & stretch).
         rect.DOPunchScale(new Vector3(0.3f, -0.2f, 0f), hopDuration * 1.6f, 6, 0.8f).SetLink(gameObject);
+    }
+
+    private void HopTo(int target, float duration)
+    {
+        hopTween?.Kill();
+        hopTween = DOTween.To(() => visualLane, value => visualLane = value, target, duration)
+            .SetEase(Ease.OutQuad)
+            .SetLink(gameObject);
+    }
+
+    // Juice: top yukaridan cizginin ustune duser, ezilir ve geri toplanir (Restart'ta oyunun acilisi).
+    public void Drop(float height, float duration, Action onLanded)
+    {
+        rect.DOKill(true);
+        float groundY = rect.anchoredPosition.y;
+        SetY(groundY + height);
+        DOTween.To(() => rect.anchoredPosition.y, SetY, groundY, duration)
+            .SetEase(Ease.InQuad)
+            .SetLink(gameObject)
+            .OnComplete(() =>
+            {
+                rect.DOPunchScale(new Vector3(0.45f, -0.35f, 0f), 0.35f, 6, 0.7f).SetLink(gameObject);
+                onLanded?.Invoke();
+            });
+    }
+
+    private void SetY(float y)
+    {
+        rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, y);
     }
 
     // Engele carpinca: kisa sureli dokunulmazlik, top yanip soner ve buyuk punch yapar.

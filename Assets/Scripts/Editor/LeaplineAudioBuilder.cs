@@ -74,6 +74,10 @@ public static class LeaplineAudioBuilder
             case Sfx.Go: return Notes(new[] { 1318.5f }, 0.3f, 0.35f, 0.5f, Wave.Square);
             case Sfx.SpeedUp: return Sweep(0.45f, 300f, 1400f, 0.4f, Wave.Square);
             case Sfx.ShieldBreak: return Mix(Noise(0.15f, 0.4f, 25f), Notes(new[] { 1760f, 1318.5f, 987.8f }, 0.05f, 0.15f, 0.35f, Wave.Triangle));
+            case Sfx.NewLane: return Mix(Sweep(0.4f, 200f, 1200f, 0.3f, Wave.Triangle), Notes(new[] { 523.3f, 659.3f, 784f, 1046.5f }, 0.07f, 0.25f, 0.3f, Wave.Square));
+            case Sfx.Land: return Mix(Sweep(0.16f, 240f, 60f, 0.9f, Wave.Sine), Noise(0.08f, 0.25f, 40f));
+            case Sfx.Buy: return Notes(new[] { 987.8f, 1318.5f, 1975.5f }, 0.07f, 0.3f, 0.45f, Wave.Triangle);
+            case Sfx.Deny: return Notes(new[] { 233.1f, 196f }, 0.1f, 0.14f, 0.45f, Wave.Square);
         }
         return new float[1];
     }

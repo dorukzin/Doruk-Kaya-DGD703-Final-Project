@@ -11,7 +11,11 @@ public enum Sfx
     Countdown,
     Go,
     SpeedUp,
-    ShieldBreak
+    ShieldBreak,
+    NewLane,
+    Land,
+    Buy,
+    Deny
 }
 
 // Oyundaki butun seslerin listesi. Assets/Resources/AudioLibrary.asset olarak durur,
