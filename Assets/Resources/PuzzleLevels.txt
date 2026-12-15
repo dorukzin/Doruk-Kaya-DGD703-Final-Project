@@ -1,0 +1,880 @@
+# LEAPLINE NORMAL mod bolumleri.
+# level N / title / moves / colors 3-6 / goal collect <red|blue|green|yellow|purple|orange> n | goal curtain n
+# stars uc puan esigi / reward Nota / intro speaker|amp|pick|curtain (istege bagli)
+# goal curtain n: n, tahtadaki perde (C+D) sayisindan az olamaz.
+# board: ustten alta, 4-9 genis, 4-9 satir (butun satirlar ayni uzunlukta). . normal  # delik  C perde  D cift perde
+
+level 1
+title FIRST CHORDS
+moves 20
+colors 4
+goal collect red 12
+stars 1800 3400 5000
+reward 20
+board
+......
+......
+......
+......
+......
+......
+
+level 2
+title GOLDEN PICK
+moves 20
+colors 4
+goal collect blue 14
+goal collect green 14
+stars 1800 3400 5000
+reward 20
+intro pick
+board
+.......
+.......
+.......
+.......
+.......
+.......
+
+level 3
+title LOUDSPEAKER
+moves 22
+colors 4
+goal collect yellow 20
+stars 2000 3700 5500
+reward 20
+intro speaker
+board
+......
+......
+......
+......
+......
+......
+......
+
+level 4
+title TRIPLE TIME
+moves 22
+colors 4
+goal collect red 24
+stars 2000 3700 5500
+reward 20
+board
+........
+........
+........
+........
+........
+........
+........
+........
+
+level 5
+title SOUND CHECK
+moves 22
+colors 5
+goal collect blue 18
+goal collect purple 14
+stars 2300 4300 6300
+reward 20
+board
+.......
+.......
+.......
+.......
+.......
+.......
+.......
+
+level 6
+title BACKBEAT
+moves 24
+colors 5
+goal collect green 22
+stars 2500 4700 6900
+reward 20
+board
+.....
+.....
+.....
+.....
+.....
+.....
+.....
+
+level 7
+title TURN IT UP
+moves 22
+colors 5
+goal collect yellow 22
+goal collect red 22
+stars 2300 4300 6300
+reward 20
+intro amp
+board
+........
+........
+........
+........
+........
+........
+........
+........
+
+level 8
+title FEEDBACK
+moves 24
+colors 5
+goal collect purple 30
+stars 2500 4700 6900
+reward 20
+board
+.......
+.......
+.......
+.......
+.......
+.......
+.......
+.......
+
+level 9
+title POWER CHORD
+moves 24
+colors 5
+goal collect blue 24
+goal collect green 24
+stars 2500 4700 6900
+reward 20
+board
+......
+......
+......
+......
+......
+......
+......
+......
+
+level 10
+title TWO TONES
+moves 26
+colors 5
+goal collect red 32
+goal collect yellow 32
+stars 2700 5100 7500
+reward 50
+board
+........
+........
+........
+........
+........
+........
+........
+........
+
+level 11
+title BRIDGE
+moves 22
+colors 5
+goal collect purple 24
+stars 2300 4300 6300
+reward 25
+board
+.......
+.......
+.......
+.......
+.......
+.......
+
+level 12
+title STAGE FRIGHT
+moves 24
+colors 5
+goal curtain 8
+stars 2500 4700 6900
+reward 25
+intro curtain
+board
+........
+........
+CCCCCCCC
+........
+........
+........
+........
+........
+
+level 13
+title OPENING ACT
+moves 24
+colors 5
+goal curtain 10
+goal collect blue 18
+stars 2500 4700 6900
+reward 25
+board
+........
+CC....CC
+CC....CC
+.C....C.
+........
+........
+........
+........
+
+level 14
+title SPOTLIGHT
+moves 24
+colors 5
+goal curtain 12
+stars 2500 4700 6900
+reward 25
+board
+........
+........
+........
+..CCCC..
+..CCCC..
+..CCCC..
+........
+........
+
+level 15
+title HOLLOW BODY
+moves 24
+colors 5
+goal collect green 30
+goal collect red 24
+stars 2500 4700 6900
+reward 25
+board
+#......#
+........
+........
+........
+........
+........
+........
+#......#
+
+level 16
+title OPEN STRINGS
+moves 24
+colors 5
+goal curtain 12
+goal collect yellow 18
+stars 2500 4700 6900
+reward 25
+board
+........
+CCC..CCC
+CCC..CCC
+...##...
+...##...
+........
+........
+........
+
+level 17
+title SOUNDHOLE
+moves 26
+colors 5
+goal collect purple 34
+stars 2700 5100 7500
+reward 25
+board
+........
+........
+........
+...##...
+...##...
+........
+........
+........
+
+level 18
+title CROSSFADE
+moves 24
+colors 5
+goal curtain 16
+stars 2500 4700 6900
+reward 25
+board
+........
+.#....#.
+CCC..CCC
+CC....CC
+CC....CC
+C......C
+.#....#.
+........
+
+level 19
+title HEADLINER
+moves 26
+colors 5
+goal collect blue 30
+goal collect green 30
+stars 2700 5100 7500
+reward 25
+board
+........
+#......#
+##....##
+........
+........
+##....##
+#......#
+........
+
+level 20
+title VELVET ROPE
+moves 28
+colors 5
+goal curtain 16
+stars 2900 5500 8000
+reward 50
+board
+........
+DDDDDDDD
+CCCCCCCC
+........
+........
+........
+........
+........
+
+level 21
+title SECOND SET
+moves 22
+colors 5
+goal collect red 32
+stars 2300 4300 6300
+reward 30
+board
+.........
+.........
+.........
+.........
+.........
+.........
+.........
+.........
+
+level 22
+title ENCORE BREAK
+moves 24
+colors 5
+goal curtain 12
+goal collect purple 20
+stars 2500 4700 6900
+reward 30
+board
+##....##
+#......#
+.CC..CC.
+.DD..DD.
+.CC..CC.
+........
+#......#
+##....##
+
+level 23
+title DROP D
+moves 24
+colors 5
+goal collect yellow 30
+stars 2500 4700 6900
+reward 30
+board
+........
+.#....#.
+........
+........
+........
+........
+.#....#.
+........
+
+level 24
+title MOSH PIT
+moves 26
+colors 5
+goal curtain 16
+stars 2700 5100 7500
+reward 30
+board
+#......#
+........
+........
+........
+CCCCCCCC
+CDCDDCDC
+........
+#......#
+
+level 25
+title SIX STRINGS
+moves 26
+colors 6
+goal collect orange 20
+stars 3000 5700 8400
+reward 30
+board
+.......
+.......
+.......
+.......
+.......
+.......
+.......
+
+level 26
+title RAINBOW RIFF
+moves 26
+colors 6
+goal collect red 20
+goal collect orange 20
+stars 3000 5700 8400
+reward 30
+board
+........
+........
+........
+........
+........
+........
+........
+
+level 27
+title SLIDE GUITAR
+moves 26
+colors 6
+goal curtain 12
+stars 3000 5700 8400
+reward 30
+board
+........
+#......#
+##....##
+CCCCCCCC
+CC....CC
+##....##
+#......#
+........
+
+level 28
+title FUZZ PEDAL
+moves 26
+colors 6
+goal collect blue 18
+goal collect purple 18
+stars 3000 5700 8400
+reward 30
+board
+........
+........
+........
+...##...
+...##...
+........
+........
+........
+
+level 29
+title ACOUSTIC SET
+moves 26
+colors 6
+goal curtain 12
+goal collect green 16
+stars 3000 5700 8400
+reward 30
+board
+##....##
+#......#
+........
+DCC..CCD
+C......C
+CC....CC
+#......#
+##....##
+
+level 30
+title ARENA SHOW
+moves 30
+colors 6
+goal curtain 20
+goal collect orange 18
+stars 3500 6600 9800
+reward 50
+board
+........
+DDDDDDDD
+C.CCCC.C
+C......C
+CC....CC
+........
+........
+........
+........
+
+level 31
+title TOUR BUS
+moves 24
+colors 6
+goal collect yellow 18
+stars 2800 5300 7800
+reward 35
+board
+###..###
+##....##
+#......#
+........
+........
+#......#
+##....##
+###..###
+
+level 32
+title SETLIST
+moves 26
+colors 6
+goal collect red 22
+goal collect blue 22
+goal collect green 16
+stars 3000 5700 8400
+reward 35
+board
+.........
+.........
+.........
+.........
+.........
+.........
+.........
+.........
+
+level 33
+title RED CURTAIN
+moves 26
+colors 6
+goal curtain 18
+stars 3000 5700 8400
+reward 35
+board
+C..CC..C
+CC.CC.CC
+CCCCCCCC
+........
+........
+........
+........
+........
+
+level 34
+title TREMOLO
+moves 26
+colors 6
+goal collect purple 24
+stars 3000 5700 8400
+reward 35
+board
+........
+#......#
+##....##
+........
+........
+##....##
+#......#
+........
+
+level 35
+title GLASS SLIDE
+moves 26
+colors 6
+goal curtain 14
+goal collect yellow 18
+stars 3000 5700 8400
+reward 35
+board
+###..###
+##....##
+#......#
+CCCCCCCC
+.DDDDDD.
+#......#
+##....##
+###..###
+
+level 36
+title HARMONICS
+moves 26
+colors 6
+goal collect orange 22
+goal collect blue 22
+stars 3000 5700 8400
+reward 35
+board
+........
+.#....#.
+........
+........
+........
+........
+.#....#.
+........
+
+level 37
+title BACKSTAGE
+moves 28
+colors 6
+goal curtain 16
+stars 3300 6200 9100
+reward 35
+board
+CCCCCCCC
+DD....DD
+CC....CC
+...##...
+...##...
+........
+........
+........
+
+level 38
+title WAH WAH
+moves 26
+colors 6
+goal collect green 26
+stars 3000 5700 8400
+reward 35
+board
+##....##
+#......#
+........
+........
+........
+........
+#......#
+##....##
+
+level 39
+title SOUND WALL
+moves 28
+colors 6
+goal curtain 14
+goal collect red 16
+stars 3300 6200 9100
+reward 35
+board
+........
+........
+DDCCCCDD
+DD....DD
+C......C
+........
+........
+........
+
+level 40
+title STADIUM
+moves 30
+colors 6
+goal curtain 22
+goal collect purple 18
+stars 3500 6600 9800
+reward 50
+board
+DDDDDDDD
+DCCCCCCD
+C.C..C.C
+C......C
+........
+........
+........
+........
+........
+
+level 41
+title AFTERPARTY
+moves 24
+colors 6
+goal collect yellow 22
+goal collect orange 14
+stars 2800 5300 7800
+reward 40
+board
+.......
+.......
+.......
+.......
+.......
+.......
+.......
+.......
+.......
+
+level 42
+title LOOP PEDAL
+moves 26
+colors 6
+goal curtain 16
+stars 3000 5700 8400
+reward 40
+board
+........
+.#....#.
+........
+CCCCCCCC
+DD....DD
+CC....CC
+.#....#.
+........
+
+level 43
+title DOUBLE STOP
+moves 26
+colors 6
+goal collect blue 20
+goal collect red 20
+stars 3000 5700 8400
+reward 40
+board
+###..###
+##....##
+#......#
+........
+........
+#......#
+##....##
+###..###
+
+level 44
+title GRAND STAGE
+moves 28
+colors 6
+goal curtain 18
+goal collect green 14
+stars 3300 6200 9100
+reward 40
+board
+C......C
+#......#
+##....##
+DDDDDDDD
+CCCCCCCC
+##....##
+#......#
+........
+
+level 45
+title SUSTAIN
+moves 26
+colors 6
+goal collect purple 24
+stars 3000 5700 8400
+reward 40
+board
+#......#
+........
+........
+........
+........
+........
+........
+#......#
+
+level 46
+title PYROTECHNICS
+moves 28
+colors 6
+goal curtain 20
+stars 3300 6200 9100
+reward 40
+board
+........
+CCDDDDCC
+C..CC..C
+CC.CC.CC
+..C..C..
+........
+........
+........
+
+level 47
+title LAST CALL
+moves 26
+colors 6
+goal collect orange 22
+goal collect yellow 22
+stars 3000 5700 8400
+reward 40
+board
+##....##
+#......#
+........
+........
+........
+........
+#......#
+##....##
+
+level 48
+title STAGE DIVE
+moves 28
+colors 6
+goal curtain 16
+goal collect blue 16
+stars 3300 6200 9100
+reward 40
+board
+........
+DDDDDDDD
+CC....CC
+...##...
+...##...
+CC....CC
+........
+........
+
+level 49
+title FINALE
+moves 28
+colors 6
+goal collect red 18
+goal collect green 18
+goal collect purple 12
+stars 3300 6200 9100
+reward 40
+board
+###..###
+##....##
+#......#
+........
+........
+#......#
+##....##
+###..###
+
+level 50
+title LEGEND
+moves 30
+colors 6
+goal curtain 28
+goal collect orange 20
+stars 3500 6600 9800
+reward 50
+board
+DDDDDDDD
+DDCCCCDD
+CC.CC.CC
+C.C..C.C
+C......C
+........
+........
+........
+........

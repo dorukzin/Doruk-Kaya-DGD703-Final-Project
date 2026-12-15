@@ -1,0 +1,533 @@
+# LEAPLINE - REGULAR mod bolumleri ("sarkilar").
+# Her bolum elle dizilmis bir nota kagididir: her seferinde ayni gelir, ezberlenir, ustalasilir.
+# Bolum, son satir (FINAL CHORD) topun altindan gecince biter. BOSS bolumlerinde sarki doner, boss'un cani bitince biter.
+#
+# Karakterler (her karakter bir tel):
+#   .  bos          o  nota           *  altin nota (5 puan)
+#   #  kopuk tel    x  bozuk nota (dokunma, can goturur)
+#   S  kalkan       M  miknatis
+#
+# Bloklar zaman sirasiyla yazilir: ilk satir pistte ilk gelen satirdir.
+# Bolum satiri:  level BASLIK | tur | ayarlar | bloklar
+#   tur:     song, melody, chase, puzzle, boss
+#   ayarlar: lanes=3 speed=1 hearts=3 gap=300 dark reversed flip=8 strict moves=2 hp=40 piano
+#   bloklar: ad, ad~ (aynala), ad*3 (3 kez), ad@1 (dar blogu 1 tel saga kaydir)
+# Uzun satirlar "+" ile alt satira devam eder.
+
+# ------------------------------------------------------------ 3 TEL
+
+block rest
+...
+...
+end
+
+block l0
+o..
+o..
+o..
+o..
+end
+
+block l1
+.o.
+.o.
+.o.
+.o.
+end
+
+block l2
+..o
+..o
+..o
+..o
+end
+
+block stepR
+o..
+.o.
+..o
+end
+
+block zig
+o..
+.o.
+..o
+.o.
+o..
+end
+
+block wave
+.o.
+o..
+.o.
+..o
+.o.
+end
+
+block pair
+o.o
+...
+o.o
+...
+end
+
+block gateM
+...
+.o.
+#.#
+.o.
+...
+end
+
+block gateS
+...
+o..
+.##
+o..
+...
+end
+
+block slalom
+o..
+.##
+o..
+.o.
+..o
+##.
+..o
+...
+end
+
+block squeeze
+.o.
+#.#
+.o.
+#.#
+.*.
+...
+end
+
+block goldGate
+...
+.o.
+#*#
+.o.
+...
+end
+
+block goldEdge
+...
+.o.
+..o
+##*
+...
+end
+
+block run
+o..
+o..
+.o.
+.o.
+..o
+..o
+.o.
+.o.
+end
+
+block sour1
+o.x
+.o.
+x.o
+.o.
+end
+
+block sourWall
+...
+.x.
+o.o
+.x.
+o.o
+...
+end
+
+block sourMaze
+o.x
+.ox
+x.o
+...
+end
+
+block sourRun
+xo.
+x.o
+xo.
+x.o
+...
+end
+
+block sourZig
+x.o
+.ox
+x.o
+.ox
+...
+end
+
+block maze1
+o##
+o#.
+.o.
+#o#
+#o.
+##o
+..o
+end
+
+block maze2
+...
+#o#
+..o
+##o
+.#o
+.o.
+o##
+...
+end
+
+block maze3
+...
+.o#
+o##
+o..
+o##
+.o.
+#o#
+...
+end
+
+block shield
+...
+.S.
+...
+end
+
+block magnet
+...
+.M.
+...
+end
+
+block notes
+o.o
+.o.
+o.o
+.o.
+o.o
+end
+
+# ------------------------------------------------------------ 4 TEL
+
+block rest4
+....
+....
+end
+
+block stepR4
+o...
+.o..
+..o.
+...o
+end
+
+block zig4
+o...
+.o..
+..o.
+...o
+..o.
+.o..
+o...
+end
+
+block gate4M
+....
+.oo.
+#..#
+.oo.
+....
+end
+
+block gate4S
+....
+o...
+.###
+o...
+....
+end
+
+block door4
+....
+..o.
+##.#
+..o.
+....
+end
+
+block slalom4
+o...
+.###
+o...
+.o..
+..o.
+...o
+###.
+...o
+....
+end
+
+block split4
+o..o
+.##.
+o..o
+....
+end
+
+block weave4
+.o..
+#.##
+..o.
+##.#
+.o..
+#.##
+....
+end
+
+block gold4
+....
+.*..
+#.##
+.o..
+....
+end
+
+block run4
+o...
+o...
+.o..
+..o.
+..o.
+...o
+..o.
+.o..
+end
+
+block sour4
+o.x.
+.o.x
+x.o.
+.x.o
+....
+end
+
+block sourWall4
+....
+.xx.
+o..o
+.xx.
+o..o
+....
+end
+
+block maze4a
+....
+#o##
+#.o#
+##o#
+.o..
+o###
+....
+end
+
+block maze4b
+....
+##o#
+#o.#
+#o##
+..o.
+###o
+....
+end
+
+block maze4c
+....
+.o##
+.###
+o...
+.##o
+...#
+#..#
+....
+end
+
+block shield4
+....
+.S..
+....
+end
+
+block magnet4
+....
+..M.
+....
+end
+
+block notes4
+o.o.
+.o.o
+o.o.
+.o.o
+o.o.
+end
+
+# ------------------------------------------------------------ 5 TEL (piyano)
+
+block rest5
+.....
+.....
+end
+
+block stepR5
+o....
+.o...
+..o..
+...o.
+....o
+end
+
+block zig5
+o....
+.o...
+..o..
+...o.
+....o
+...o.
+..o..
+.o...
+o....
+end
+
+block hammers5
+.....
+.o.o.
+#.#.#
+.o.o.
+.....
+end
+
+block keys5
+..o..
+.#.#.
+..o..
+.#.#.
+..*..
+.....
+end
+
+block cascade5
+...o.
+##...
+...o.
+...##
+.o...
+.....
+end
+
+block split5
+o...o
+.###.
+o...o
+.....
+end
+
+block sour5
+..o..
+x.o.x
+.x.x.
+o.x.o
+.....
+end
+
+block chord5
+.....
+.o.o.
+o.o.o
+.o.o.
+.....
+end
+
+# ------------------------------------------------------------ 1-10 WARM UP: temel oyun
+
+level FIRST PLUCK | song | speed=0.8 | rest l1 stepR l2 stepR~ l0 stepR l2 rest wave wave rest notes
+level OPEN STRINGS | song | speed=0.85 | rest zig rest gateM l1 gateM stepR~ zig~ gateM rest wave notes
+level SIDE STEP | song | speed=0.9 | rest gateS gateS~ zig gateM pair gateS slalom rest wave gateM notes
+level SOUR NOTES | melody | speed=0.9 | rest l1 sour1 rest sourWall rest sour1~ sourMaze wave sourWall notes
+level GOLDEN RIFF | song | speed=0.95 | rest goldGate zig goldEdge slalom goldGate pair goldEdge~ wave squeeze
+level RUN! | chase | speed=0.95 | rest run run gateM run~ gateS run run~ slalom run notes
+level SLALOM | song | | rest slalom slalom~ zig squeeze gateS~ slalom goldGate wave slalom~ notes
+level FIRST PUZZLE | puzzle | speed=0.75 gap=340 moves=2 | rest maze1 rest maze2 maze1~ rest maze2~
+level OFF KEY | melody | | rest sourRun sour1 sourMaze~ sourWall goldGate sourRun~ sourMaze sourZig notes
+level BOSS: THE TUNER | boss | hp=45 | rest squeeze zig gateM goldGate slalom sourWall run goldEdge~
+
+# ------------------------------------------------------------ 11-20 GROOVE: 4. tel, guclendirmeler
+
+level FOURTH STRING | song | lanes=4 | rest4 stepR4 zig4 gate4M stepR4~ gold4 zig4~ split4 notes4
+level WIDE RIFF | song | lanes=4 | rest4 zig4 gate4S door4 slalom4 gold4 gate4S~ weave4 notes4
+level CHASE ON 4 | chase | lanes=4 | rest4 run4 run4~ gate4M run4 door4 run4~ slalom4 run4 notes4
+level KNOTS | puzzle | lanes=4 speed=0.75 gap=340 moves=2 | rest4 maze4a rest4 maze4b maze4a~ rest4
+level MAGNET JAM | song | lanes=4 | rest4 magnet4 notes4 zig4 gate4M magnet4 notes4 split4 slalom4 magnet4 notes4
+level MINOR KEY | melody | lanes=4 | rest4 sour4 sourWall4 sour4~ gold4 sourWall4 sour4 zig4 sour4~
+level HOT PURSUIT | chase | lanes=4 speed=1.1 | rest4 run4 gate4S run4~ door4 weave4 run4 slalom4 run4~ gold4
+level TANGLED | puzzle | lanes=4 speed=0.75 gap=340 moves=1 | rest4 maze4c maze4a maze4c~ maze4b rest4
+level SHIELD UP | song | lanes=4 hearts=2 | rest4 shield4 weave4 slalom4 weave4~ gold4 shield4 slalom4~ split4 weave4
+level BOSS: AMP STACK | boss | lanes=4 hp=60 | rest4 weave4 gold4 run4 slalom4 sourWall4 gate4M zig4
+
+# ------------------------------------------------------------ 21-30 SOLO: karanlik sahne, ters kontrol
+
+level LIGHTS OUT | song | dark | rest gateM zig gateS slalom goldGate wave squeeze gateS~ notes
+level MIRROR | song | reversed speed=0.9 | rest stepR zig gateM stepR~ gateS wave gateS~ goldGate notes
+level DARK MELODY | melody | dark | rest sour1 sourWall sourZig goldGate sourMaze~ sourRun notes
+level MIRROR CHASE | chase | reversed | rest run gateM run~ gateS run squeeze run~ notes
+level BLIND PUZZLE | puzzle | dark speed=0.75 gap=340 moves=2 | rest maze3 maze1 maze3~ maze2 rest
+level BACKWARDS SOLO | song | lanes=4 reversed | rest4 stepR4 gate4M zig4 door4 slalom4 gold4 split4 notes4
+level SHADOW RUN | chase | lanes=4 dark | rest4 run4 gate4S run4~ weave4 run4 door4 run4~ gold4
+level REVERSE MAZE | puzzle | reversed speed=0.75 gap=340 moves=2 | rest maze1 maze2~ maze3 maze1~ rest
+level NIGHT TUNE | melody | lanes=4 dark hearts=2 | rest4 sour4 sourWall4 gold4 sour4~ zig4 sourWall4 sour4
+level BOSS: THE PHANTOM | boss | dark hp=55 | rest squeeze sourZig slalom goldGate gateS~ sourWall run slalom~
+
+# ------------------------------------------------------------ 31-40 ENCORE: donen kontroller, kusursuzluk
+
+level SWITCHEROO | song | flip=8 | rest zig gateM wave slalom goldGate zig~ gateS squeeze slalom~ notes
+level PERFECT PITCH | song | strict | rest l1 stepR l2 stepR~ zig wave goldGate zig~ wave notes
+level FLIP MELODY | melody | flip=8 | rest sour1 sourWall sourZig sour1~ goldGate sourMaze sourRun~ notes
+level FLIP CHASE | chase | flip=7 | rest run gateM run~ slalom run goldEdge run~ squeeze notes
+level CLEAN SWEEP | song | lanes=4 strict | rest4 stepR4 zig4 stepR4~ zig4~ gold4 notes4 zig4
+level FLIP PUZZLE | puzzle | flip=6 speed=0.75 gap=340 moves=2 | rest maze2 maze3 maze1 maze3~ rest
+level ENCORE RUN | chase | lanes=4 speed=1.15 | rest4 run4 weave4 run4~ slalom4 run4 gate4M run4~ door4 notes4
+level PERFECTIONIST | melody | strict speed=1.05 | rest sour1 sourZig wave sourMaze sour1~ zig sourRun notes
+level CHAOS RIFF | song | lanes=4 flip=6 | rest4 zig4 weave4 gold4 slalom4 split4 weave4 zig4~ notes4
+level BOSS: STAGE DIVER | boss | lanes=4 flip=10 hp=70 | rest4 weave4 run4 gold4 slalom4~ sour4 gate4M run4~
+
+# ------------------------------------------------------------ 41-50 LEGEND: hepsi bir arada, hizli
+
+level MARATHON | song | lanes=4 speed=1.2 | rest4 zig4 weave4 slalom4 gold4 run4 split4 weave4~ slalom4~ door4 zig4~ notes4 gate4S
++ weave4 gold4 notes4
+level MIDNIGHT MIRROR | melody | dark reversed | rest sour1 sourWall sourZig sourMaze~ goldGate sourRun notes
+level GOLD RUSH | song | lanes=4 speed=1.25 hearts=2 | rest4 gold4 zig4 gold4 weave4 gold4 slalom4 gold4 notes4 gold4
+level GRAND MAZE | puzzle | lanes=4 speed=0.8 gap=340 moves=1 | rest4 maze4a maze4c maze4b maze4c~ maze4a~ rest4
+level LAST CHASE | chase | lanes=4 speed=1.25 dark | rest4 run4 weave4 run4~ slalom4 run4 door4 run4~ gold4 run4
+level FLAWLESS | song | lanes=4 strict speed=1.15 | rest4 stepR4 zig4 notes4 zig4~ stepR4~ gold4 zig4 notes4
+level ECLIPSE | melody | lanes=4 dark hearts=2 | rest4 sour4 sourWall4 sour4~ weave4 gold4 sourWall4 sour4 slalom4
+level TWISTED | chase | lanes=4 flip=7 | rest4 run4 weave4 run4~ gate4S run4 slalom4 run4~ gold4
+level THE CRESCENDO | song | lanes=4 speed=1.3 | rest4 zig4 weave4 slalom4 gold4 split4 weave4~ slalom4~ notes4 gold4
+level GRAND FINALE: THE PIANO | boss | lanes=5 hp=90 piano | rest5 stepR5 hammers5 zig5 keys5 cascade5 split5 chord5 sour5
++ hammers5 cascade5~ keys5

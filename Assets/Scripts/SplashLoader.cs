@@ -13,6 +13,9 @@ public class SplashLoader : MonoBehaviour
     [SerializeField] private string nextSceneName = "MainMenu";
     [SerializeField] private float fillDuration = 1.6f;
     [SerializeField] private float fadeOutDuration = 0.4f;
+    [Tooltip("Doluysa dolum bu kutunun genisligiyle gosterilir (yuvarlak uclar bozulmaz).")]
+    [SerializeField] private RectTransform fillBar;
+    [SerializeField] private float fillBarMin = 0.08f;
 
     private void Start()
     {
@@ -32,8 +35,8 @@ public class SplashLoader : MonoBehaviour
 
         if (loadingFill != null)
         {
-            loadingFill.fillAmount = 0f;
-            sequence.Append(DOTween.To(() => loadingFill.fillAmount, value => loadingFill.fillAmount = value, 1f, fillDuration)
+            SetFill(0f);
+            sequence.Append(DOTween.To(() => loadingFill.fillAmount, SetFill, 1f, fillDuration)
                 .SetEase(Ease.InOutQuad));
         }
 
@@ -50,6 +53,12 @@ public class SplashLoader : MonoBehaviour
                 .SetEase(Ease.InQuad));
 
         sequence.OnComplete(LoadNextScene);
+    }
+
+    private void SetFill(float value)
+    {
+        loadingFill.fillAmount = value;
+        if (fillBar != null) fillBar.anchorMax = new Vector2(Mathf.Lerp(fillBarMin, 1f, value), 1f);
     }
 
     private static CanvasGroup GetOrAddCanvasGroup(GameObject target)

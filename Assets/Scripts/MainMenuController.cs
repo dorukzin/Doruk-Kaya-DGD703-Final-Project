@@ -4,35 +4,73 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// Main Menu: butonlar (Inspector'daki OnClick ile bagli), kivilcim kasasi, en iyi skor ve oyuna gecis.
-// Oyuna iki yoldan girilir: PLAY butonu ya da ortadaki topa dokunmak. Ikisi de ayni gecisi oynatir:
-// menu dagilir, yan seritler ortadaki cizgiye cekilir, top ziplayip cizginin ustune duser.
-// Game sahnesi tam bu goruntuyle (tek cizgi, altta top) acildigi icin gecis kesintisiz gorunur.
+// Ana menu. Ekranin ortasinda yatay kaydirilan 5 sayfa var, altta sekme cubugu:
+//   LEADERBOARD | ADVENTURE | HOME (bolumler) | SHOP | SOON
+// Ust cubuk: ayarlar, kivilcim kasasi, arkadaslar ve REGULAR / ADVENTURE mod secici
+// (secici HOME ile ADVENTURE sayfasi arasinda gecis yapar, sayfa degisince kendisi de guncellenir).
+// PLAY'e basinca menu dagilir, ortada top belirir, yan teller ortadaki tele cekilir ve top telin ustune duser.
+// Game sahnesi tam bu goruntuyle (tek tel, altta top, ayni gitar) acildigi icin gecis kesintisiz gorunur.
 public class MainMenuController : MonoBehaviour
 {
-    [SerializeField] private PanelAnimator settingsPanel;
+    public const int PageLeaderboard = 0;
+    public const int PageAdventure = 1;
+    public const int PageHome = 2;
+    public const int PageShop = 3;
+    public const int PageSoon = 4;
+
+    [Header("Sayfalar ve paneller")]
+    [SerializeField] private MenuPager pager;
+    [SerializeField] private LevelMap levelMap;
+    [SerializeField] private LevelPopup levelPopup;
+    [SerializeField] private LeaderboardPage leaderboard;
     [SerializeField] private ShopMenu shop;
-    [SerializeField] private RectTransform buttonGroup;
-    [SerializeField] private RectTransform header;
-    [SerializeField] private CanvasGroup[] fadeOnPlay;
-    [SerializeField] private RectTransform lanesRoot;
-    [SerializeField] private RectTransform orb;
-    [SerializeField] private TextMeshProUGUI tapText;
-    [SerializeField] private TextMeshProUGUI bestText;
+    [SerializeField] private FriendsPanel friends;
+    [SerializeField] private PanelAnimator settingsPanel;
+    [SerializeField] private PanelAnimator noLivesPanel;
+    [SerializeField] private MascotGuide guide;
+
+    [Header("Ust cubuk")]
     [SerializeField] private TextMeshProUGUI walletText;
+    [SerializeField] private RectTransform modeKnob;
+    [SerializeField] private Image modeKnobImage;
+    [SerializeField] private Sprite knobRegular;
+    [SerializeField] private Sprite knobAdventure;
+    [SerializeField] private TextMeshProUGUI regularLabel;
+    [SerializeField] private TextMeshProUGUI adventureLabel;
+    [SerializeField] private float knobRegularX = -110f;
+    [SerializeField] private float knobAdventureX = 110f;
+    [SerializeField] private GameObject friendBadge;
+    [SerializeField] private TextMeshProUGUI friendBadgeText;
+
+    [Header("HOME ve ADVENTURE")]
+    [SerializeField] private TextMeshProUGUI levelButtonText;
+    [SerializeField] private TextMeshProUGUI starsText;
+    [SerializeField] private TextMeshProUGUI adventureBestText;
+    [SerializeField] private TextMeshProUGUI adventureRankText;
+    [SerializeField] private RectTransform adventureEmblem;
+
+    [Header("Oyuna gecis")]
+    [SerializeField] private RectTransform topBar;
+    [SerializeField] private RectTransform navBar;
+    [SerializeField] private CanvasGroup pagesGroup;
+    [SerializeField] private LaneField lanes;
+    [Tooltip("Gecis topu: ust-ortaya gore konumlu, normalde gizli.")]
+    [SerializeField] private RectTransform orb;
     [SerializeField] private RectTransform fxLayer;
     [SerializeField] private Sprite burstSprite;
     [SerializeField] private Color landColor = new Color(0.18f, 0.95f, 0.82f);
     [SerializeField] private string gameSceneName = "Game";
+    [SerializeField] private string puzzleSceneName = "Puzzle";
     [Tooltip("Oyun sahnesinde topun ekranin altindan yuksekligi (Game sahnesindeki PlayerOrb ile ayni).")]
     [SerializeField] private float gameOrbY = 390f;
 
     // Menu dusus animasyonunu oynattiysa Game sahnesi ayni dususu tekrar oynatmaz.
     private static bool handoff;
+    // Oyundan donunce hangi sayfa acilsin (ADVENTURE'dan donen ADVENTURE'a, bolumden donen HOME'a).
+    private static int returnPage = PageHome;
 
     private bool isLeaving;
-    private Tween orbIdle;
-    private Tween tapPulse;
+    private bool adventureMode;
 
     public static bool ConsumeHandoff()
     {
@@ -45,191 +83,302 @@ public class MainMenuController : MonoBehaviour
     {
         Time.timeScale = 1f; // oyundan Pause ile donulduyse diye
         if (settingsPanel != null) settingsPanel.HideInstant();
-        if (shop != null) shop.HideInstant();
-        PlayButtonsIntro();
-        ShowBest();
-        if (walletText != null) walletText.text = PlayerData.Sparks.ToString();
-        StartOrbIdle();
+        if (friends != null) friends.HideInstant();
+        if (levelPopup != null) levelPopup.HideInstant();
+        if (noLivesPanel != null) noLivesPanel.HideInstant();
+        if (orb != null) orb.gameObject.SetActive(false);
+
+        OnlineService.Changed += OnOnlineChanged;
+        OnlineService.EnsureStarted();
+
+        pager.JumpTo(returnPage);
+        pager.PageChanged += OnPageChanged;
+        SetModeToggle(returnPage == PageAdventure, false);
+
+        if (walletText != null) walletText.text = PlayerData.Notes.ToString();
+        UpdateHome();
+        UpdateAdventure();
+        UpdateFriendBadge();
+        PlayIntro();
+        ShopMenu.Purchased += OnPurchased;
+        DOVirtual.DelayedCall(0.7f, RunTour).SetLink(gameObject);
     }
 
-    private void ShowBest()
-    {
-        if (bestText == null) return;
-        int best = PlayerData.BestScore;
-        bestText.gameObject.SetActive(best > 0);
-        bestText.text = "BEST " + best;
-    }
+    // ------------------------------------------------------------ ILK ACILIS TURU
+    // Yeni oyuncu sirayla: REGULAR'da ilk bolum -> ADVENTURE'da ilk kosu -> magazadan bir alisveris -> liderlik tablosu.
+    // Her adim PlayerPrefs'te saklanir; oyuncu oyundan donunce tur kaldigi yerden devam eder.
+    // Turdan sonra her sekmenin ilk ziyaretinde ROKO o sekmeyi kisaca anlatir.
+    private const string TourKey = "MenuTour";
+    private const string TourGiftKey = "MenuTourGift";
+    private const int TourGift = 100;
+    private const int TourDone = 4;
 
-    // Juice: butonlar sirayla "pop" ederek ekrana gelir.
-    private void PlayButtonsIntro()
+    private static int TourStep
     {
-        if (buttonGroup == null) return;
-
-        for (int i = 0; i < buttonGroup.childCount; i++)
+        get
         {
-            Transform button = buttonGroup.GetChild(i);
-            button.localScale = Vector3.zero;
-            button.DOScale(1f, 0.4f)
-                .SetEase(Ease.OutBack)
-                .SetDelay(0.15f + i * 0.08f)
-                .SetLink(button.gameObject);
+            // Zaten oynamis oyuncu (eski kayit) zorunlu turu atlar, sekme anlatimlarini yine gorur.
+            int fallback = PlayerData.IsLevelCleared(1) || PlayerData.BestScore > 0 ? TourDone : 0;
+            return PlayerPrefs.GetInt(TourKey, fallback);
+        }
+        set
+        {
+            PlayerPrefs.SetInt(TourKey, value);
+            PlayerPrefs.Save();
         }
     }
 
-    // Juice: top yavasca yukari asagi suzulur, "TAP THE ORB" yazisi nabiz gibi yanip soner.
-    private void StartOrbIdle()
+    private void RunTour()
     {
-        if (orb != null)
+        if (guide == null || isLeaving) return;
+        switch (TourStep)
         {
-            float baseY = orb.anchoredPosition.y;
-            orbIdle = DOTween.To(() => orb.anchoredPosition.y, SetOrbY, baseY + 16f, 1.1f)
-                .SetEase(Ease.InOutSine)
-                .SetLoops(-1, LoopType.Yoyo)
-                .SetLink(orb.gameObject);
-        }
-
-        if (tapText != null)
-        {
-            TextMeshProUGUI text = tapText;
-            tapPulse = DOTween.To(() => text.alpha, value => text.alpha = value, 0.3f, 0.8f)
-                .SetEase(Ease.InOutSine)
-                .SetLoops(-1, LoopType.Yoyo)
-                .SetLink(text.gameObject);
+            case 0:
+                pager.GoTo(PageHome);
+                guide.Play(MascotGuide.TabHome, () => guide.ShowTip("Tap PLAY to start your first level!"));
+                break;
+            case 1:
+                pager.GoTo(PageAdventure);
+                guide.Play(MascotGuide.TabAdventure, () => guide.ShowTip("Tap PLAY and go for a high score!"));
+                break;
+            case 2:
+                pager.GoTo(PageShop);
+                if (PlayerPrefs.GetInt(TourGiftKey, 0) == 0)
+                {
+                    PlayerPrefs.SetInt(TourGiftKey, 1);
+                    PlayerData.AddNotes(TourGift);
+                    if (walletText != null) walletText.text = PlayerData.Notes.ToString();
+                    if (shop != null) shop.Show();
+                }
+                guide.Play(MascotGuide.TabShop, () => guide.ShowTip("Here are 100 notes! Tap an item to buy it."));
+                break;
+            case 3:
+                pager.GoTo(PageLeaderboard);
+                guide.Play(MascotGuide.TabLeaderboard, () =>
+                {
+                    TourStep = TourDone;
+                    guide.ShowTip("You're ready. Let's rock!");
+                    DOVirtual.DelayedCall(2.2f, () => guide.HideTip(null)).SetLink(gameObject);
+                });
+                break;
+            default:
+                ShowTabGuide(pager.Page);
+                break;
         }
     }
 
-    private void SetOrbY(float y)
+    private void OnPurchased()
     {
-        orb.anchoredPosition = new Vector2(orb.anchoredPosition.x, y);
+        if (TourStep != 2 || guide == null) return;
+        TourStep = 3;
+        guide.HideTip(null);
+        DOVirtual.DelayedCall(1.3f, RunTour).SetLink(gameObject);
     }
 
-    // PLAY butonu ve topa dokunma ayni yere gelir.
-    public void Play()
+    private void ShowTabGuide(int page)
+    {
+        if (guide == null || guide.IsShowing || TourStep < TourDone) return;
+        string key = page switch
+        {
+            PageHome => MascotGuide.TabHome,
+            PageAdventure => MascotGuide.TabAdventure,
+            PageShop => MascotGuide.TabShop,
+            PageLeaderboard => MascotGuide.TabLeaderboard,
+            PageSoon => MascotGuide.TabStory,
+            _ => null,
+        };
+        if (MascotGuide.IsNew(key)) guide.Play(key, null);
+    }
+
+    private void OnDestroy()
+    {
+        OnlineService.Changed -= OnOnlineChanged;
+        ShopMenu.Purchased -= OnPurchased;
+    }
+
+    private void OnOnlineChanged()
+    {
+        if (this == null) return;
+        UpdateFriendBadge();
+        if (pager.Page == PageAdventure) UpdateAdventure();
+    }
+
+    // Juice: ust cubuk yukaridan, alt cubuk asagidan "yaylanarak" gelir; sayfalar belirir.
+    private void PlayIntro()
+    {
+        if (topBar != null)
+        {
+            Vector2 target = topBar.anchoredPosition;
+            topBar.anchoredPosition = target + new Vector2(0f, 260f);
+            topBar.DOAnchorPos(target, 0.5f).SetEase(Ease.OutBack).SetDelay(0.05f).SetLink(topBar.gameObject);
+        }
+        if (navBar != null)
+        {
+            Vector2 target = navBar.anchoredPosition;
+            navBar.anchoredPosition = target - new Vector2(0f, 320f);
+            navBar.DOAnchorPos(target, 0.5f).SetEase(Ease.OutBack).SetDelay(0.12f).SetLink(navBar.gameObject);
+        }
+        if (pagesGroup != null)
+        {
+            CanvasGroup group = pagesGroup;
+            group.alpha = 0f;
+            DOTween.To(() => group.alpha, value => group.alpha = value, 1f, 0.35f).SetDelay(0.1f).SetLink(group.gameObject);
+        }
+    }
+
+    // ------------------------------------------------------------ SAYFALAR
+
+    // Sicak oda arka plani: magazada gitar onizlemesi gorunsun diye orada saydamlasir.
+    [SerializeField] private CanvasGroup menuBackdrop;
+
+    private void ShowBackdrop(bool visible, bool instant)
+    {
+        if (menuBackdrop == null) return;
+        menuBackdrop.DOKill();
+        float target = visible ? 1f : 0f;
+        if (instant) menuBackdrop.alpha = target;
+        else menuBackdrop.DOFade(target, 0.25f).SetUpdate(true).SetLink(menuBackdrop.gameObject);
+    }
+
+    private void OnPageChanged(int page)
+    {
+        ShowBackdrop(page != PageShop, false);
+        if (page == PageAdventure) SetModeToggle(true, true);
+        else if (page == PageHome) SetModeToggle(false, true);
+
+        if (page == PageShop && shop != null) shop.Show();
+        if (page == PageLeaderboard && leaderboard != null) leaderboard.Refresh();
+        if (page == PageAdventure)
+        {
+            UpdateAdventure();
+            PunchEmblem();
+        }
+        DOVirtual.DelayedCall(0.35f, () => { if (pager.Page == page) ShowTabGuide(page); }).SetLink(gameObject);
+    }
+
+    // Mod seciciye dokununca: REGULAR -> HOME (bolumler), ADVENTURE -> ADVENTURE sayfasi.
+    public void SelectRegular()
     {
         if (isLeaving) return;
-        if (!Application.CanStreamedLevelBeLoaded(gameSceneName))
+        pager.GoTo(PageHome);
+        SetModeToggle(false, true);
+    }
+
+    public void SelectAdventure()
+    {
+        if (isLeaving) return;
+        pager.GoTo(PageAdventure);
+        SetModeToggle(true, true);
+    }
+
+    // Juice: secici dugmesi OutBack ile kayar ve rengi moda gore degisir (yesil REGULAR, altin ADVENTURE).
+    private void SetModeToggle(bool adventure, bool animate)
+    {
+        if (modeKnob == null || (adventure == adventureMode && animate)) return;
+        adventureMode = adventure;
+        float x = adventure ? knobAdventureX : knobRegularX;
+        modeKnob.DOKill();
+        if (animate) modeKnob.DOAnchorPosX(x, 0.3f).SetEase(Ease.OutBack).SetLink(modeKnob.gameObject);
+        else modeKnob.anchoredPosition = new Vector2(x, modeKnob.anchoredPosition.y);
+        if (modeKnobImage != null) modeKnobImage.sprite = adventure ? knobAdventure : knobRegular;
+        if (regularLabel != null) regularLabel.alpha = adventure ? 0.6f : 1f;
+        if (adventureLabel != null) adventureLabel.alpha = adventure ? 1f : 0.6f;
+    }
+
+    private void UpdateHome()
+    {
+        int current = PlayerData.UnlockedLevel;
+        if (levelButtonText != null) levelButtonText.text = Loc.F("LEVEL {0}", current);
+        if (starsText != null) starsText.text = PlayerData.TotalStars + " / " + PuzzleCatalog.Count * 3;
+    }
+
+    private async void UpdateAdventure()
+    {
+        if (adventureBestText != null) adventureBestText.text = PlayerData.BestScore.ToString();
+        if (adventureRankText == null) return;
+        if (!OnlineService.IsSignedIn)
         {
-            Debug.LogWarning("Play: '" + gameSceneName + "' sahnesi Build Profiles listesinde yok.");
+            adventureRankText.text = OnlineService.State == OnlineState.Connecting ? "..." : Loc.T("OFFLINE");
             return;
         }
-        isLeaving = true;
+        BoardRow me = await OnlineService.GetMyRowAsync();
+        if (this == null || adventureRankText == null) return;
+        adventureRankText.text = me != null ? "#" + me.Rank : "-";
+    }
+
+    private void PunchEmblem()
+    {
+        if (adventureEmblem == null) return;
+        adventureEmblem.DOKill(true);
+        adventureEmblem.localScale = Vector3.one;
+        adventureEmblem.DOPunchScale(Vector3.one * 0.15f, 0.4f, 6, 0.7f).SetLink(adventureEmblem.gameObject);
+    }
+
+    // Gelen arkadaslik istegi varsa arkadas butonunda kirmizi sayi.
+    private void UpdateFriendBadge()
+    {
+        if (friendBadge == null) return;
+        int count = OnlineService.Requests.Count;
+        bool show = count > 0;
+        if (show && !friendBadge.activeSelf)
+        {
+            friendBadge.transform.localScale = Vector3.zero;
+            friendBadge.transform.DOScale(1f, 0.3f).SetEase(Ease.OutBack).SetLink(friendBadge);
+        }
+        friendBadge.SetActive(show);
+        if (friendBadgeText != null) friendBadgeText.text = count.ToString();
+    }
+
+    // ------------------------------------------------------------ BUTONLAR
+
+    // HOME'daki buyuk LEVEL butonu: siradaki bolumun kartini acar.
+    public void OpenCurrentLevel()
+    {
+        if (isLeaving || levelMap == null) return;
+        levelMap.OpenCurrent();
+    }
+
+    public void PlayAdventure()
+    {
+        if (!CanLeave()) return;
+        if (TourStep == 1) TourStep = 2;
+        GameSession.StartAdventure();
+        returnPage = PageAdventure;
         PlayTransition();
     }
 
-    private void PlayTransition()
+    public void PlayLevel(int level)
     {
-        orbIdle?.Kill();
-        tapPulse?.Kill();
-        if (tapText != null) Fade(tapText, 0f, 0.15f);
-
-        // Butonlar sirayla asagi kayar.
-        if (buttonGroup != null)
+        if (isLeaving) return;
+        if (!Lives.CanPlay)
         {
-            for (int i = 0; i < buttonGroup.childCount; i++)
-            {
-                var button = (RectTransform)buttonGroup.GetChild(i);
-                button.DOKill();
-                float y = button.anchoredPosition.y;
-                DOTween.To(() => button.anchoredPosition.y, value => button.anchoredPosition = new Vector2(button.anchoredPosition.x, value), y - 900f, 0.4f)
-                    .SetEase(Ease.InBack)
-                    .SetDelay(i * 0.04f)
-                    .SetLink(button.gameObject);
-            }
-        }
-
-        // Baslik yukari ucar, kasa ve surum yazisi soner.
-        if (header != null)
-        {
-            float y = header.anchoredPosition.y;
-            DOTween.To(() => header.anchoredPosition.y, value => header.anchoredPosition = new Vector2(header.anchoredPosition.x, value), y + 500f, 0.45f)
-                .SetEase(Ease.InBack)
-                .SetLink(header.gameObject);
-        }
-        if (fadeOnPlay != null)
-            foreach (CanvasGroup group in fadeOnPlay)
-                if (group != null) DOTween.To(() => group.alpha, value => group.alpha = value, 0f, 0.3f).SetLink(group.gameObject);
-
-        MergeLanes();
-        DropOrb();
-    }
-
-    // Yan seritler ortadaki cizgiye cekilip kaybolur; kalan cizgi ekranin tepesine kadar uzar.
-    private void MergeLanes()
-    {
-        if (lanesRoot == null) return;
-
-        foreach (RectTransform child in lanesRoot)
-        {
-            if (Mathf.Abs(child.anchoredPosition.x) < 1f) continue;
-            RectTransform lane = child;
-            DOTween.To(() => lane.anchoredPosition.x, value => lane.anchoredPosition = new Vector2(value, lane.anchoredPosition.y), 0f, 0.4f)
-                .SetEase(Ease.InCubic)
-                .SetLink(lane.gameObject);
-            var image = lane.GetComponent<Image>();
-            if (image != null) Fade(image, 0f, 0.4f);
-        }
-
-        DOTween.To(() => lanesRoot.offsetMax, value => lanesRoot.offsetMax = value, Vector2.zero, 0.5f)
-            .SetDelay(0.2f)
-            .SetEase(Ease.OutCubic)
-            .SetLink(lanesRoot.gameObject);
-    }
-
-    // Juice: top kucuk bir ziplayisla yukari cikar, sonra hizlanarak cizginin ustune duser ve ezilir.
-    private void DropOrb()
-    {
-        if (orb == null)
-        {
-            DOVirtual.DelayedCall(0.6f, LoadGame).SetLink(gameObject);
+            AudioManager.Play(Sfx.Deny);
+            if (noLivesPanel != null) noLivesPanel.Open();
             return;
         }
-
-        AudioManager.Play(Sfx.Hop, 1.1f, 0.7f);
-        float startY = orb.anchoredPosition.y;
-        float canvasHeight = ((RectTransform)orb.parent).rect.height;
-        float groundY = -(canvasHeight - gameOrbY); // top ust-ortaya gore konumlu
-
-        DOTween.Sequence()
-            .AppendInterval(0.1f)
-            .Append(DOTween.To(() => orb.anchoredPosition.y, SetOrbY, startY + 150f, 0.22f).SetEase(Ease.OutQuad))
-            .Append(DOTween.To(() => orb.anchoredPosition.y, SetOrbY, groundY, 0.4f).SetEase(Ease.InQuad))
-            .AppendCallback(Land)
-            .AppendInterval(0.35f)
-            .AppendCallback(LoadGame)
-            .SetLink(gameObject);
+        if (!CanLeave()) return;
+        if (TourStep == 0) TourStep = 1;
+        GameSession.StartLevel(level);
+        returnPage = PageHome;
+        PlayTransition();
     }
 
-    private void Land()
+    // "Can yok" panelindeki MAGAZA: magazanin CANLAR sekmesini acar.
+    public void OpenLivesShop()
     {
-        AudioManager.Play(Sfx.Land);
-        orb.DOPunchScale(new Vector3(0.45f, -0.35f, 0f), 0.35f, 6, 0.7f).SetLink(orb.gameObject);
-        UIBurst.Spawn(fxLayer, new Vector2(orb.anchoredPosition.x, gameOrbY), burstSprite, landColor, 10, 140f);
+        if (noLivesPanel != null) noLivesPanel.Hide();
+        if (shop != null) shop.ShowTab(ShopMenu.TabLives);
+        pager.GoTo(PageShop);
     }
 
-    private void LoadGame()
+    public void CloseNoLives()
     {
-        handoff = true;
-        SceneManager.LoadScene(gameSceneName);
+        if (noLivesPanel != null) noLivesPanel.Hide();
     }
 
-    private static void Fade(TextMeshProUGUI text, float target, float duration)
+    public void OpenFriends()
     {
-        DOTween.To(() => text.alpha, value => text.alpha = value, target, duration).SetLink(text.gameObject);
-    }
-
-    private static void Fade(Graphic graphic, float target, float duration)
-    {
-        DOTween.To(() => graphic.color.a, value =>
-        {
-            Color color = graphic.color;
-            color.a = value;
-            graphic.color = color;
-        }, target, duration).SetLink(graphic.gameObject);
-    }
-
-    public void OpenShop()
-    {
-        if (shop != null && !isLeaving) shop.Open();
+        if (friends != null && !isLeaving) friends.Open();
     }
 
     // Settings paneli: fade in + pop ile acilir, daha hizli kapanir (PanelAnimator).
@@ -258,5 +407,85 @@ public class MainMenuController : MonoBehaviour
 #else
         Application.Quit();
 #endif
+    }
+
+    private bool CanLeave()
+    {
+        if (isLeaving) return false;
+        if (!Application.CanStreamedLevelBeLoaded(gameSceneName))
+        {
+            Debug.LogWarning("Play: '" + gameSceneName + "' sahnesi Build Profiles listesinde yok.");
+            return false;
+        }
+        isLeaving = true;
+        return true;
+    }
+
+    // ------------------------------------------------------------ OYUNA GECIS
+
+    private void PlayTransition()
+    {
+        pager.Locked = true;
+        if (levelMap != null) levelMap.HideMarker();
+
+        // Ust cubuk yukari, alt cubuk asagi kacar; sayfalar soner.
+        if (topBar != null) topBar.DOAnchorPosY(topBar.anchoredPosition.y + 320f, 0.4f).SetEase(Ease.InBack).SetLink(topBar.gameObject);
+        if (navBar != null) navBar.DOAnchorPosY(navBar.anchoredPosition.y - 380f, 0.4f).SetEase(Ease.InBack).SetLink(navBar.gameObject);
+        if (pagesGroup != null)
+        {
+            CanvasGroup group = pagesGroup;
+            group.blocksRaycasts = false;
+            DOTween.To(() => group.alpha, value => group.alpha = value, 0f, 0.3f).SetLink(group.gameObject);
+        }
+
+        if (lanes != null) lanes.MergeToCenter(0.4f);
+        DropOrb();
+    }
+
+    private void SetOrbY(float y)
+    {
+        orb.anchoredPosition = new Vector2(orb.anchoredPosition.x, y);
+    }
+
+    // Juice: top ortada "pop" ederek belirir, kucuk bir ziplayisla yukari cikar,
+    // sonra hizlanarak telin ustune duser ve ezilir.
+    private void DropOrb()
+    {
+        if (orb == null)
+        {
+            DOVirtual.DelayedCall(0.6f, LoadGame).SetLink(gameObject);
+            return;
+        }
+
+        float canvasHeight = ((RectTransform)orb.parent).rect.height;
+        float startY = -canvasHeight * 0.5f + 120f;
+        float groundY = -(canvasHeight - gameOrbY); // top ust-ortaya gore konumlu
+        orb.gameObject.SetActive(true);
+        orb.anchoredPosition = new Vector2(0f, startY);
+        orb.localScale = Vector3.zero;
+
+        AudioManager.Play(Sfx.Hop, lanes != null ? lanes.Pitch(lanes.Count / 2) : 1f, 0.6f);
+        DOTween.Sequence()
+            .Append(orb.DOScale(1f, 0.25f).SetEase(Ease.OutBack))
+            .Append(DOTween.To(() => orb.anchoredPosition.y, SetOrbY, startY + 150f, 0.22f).SetEase(Ease.OutQuad))
+            .Append(DOTween.To(() => orb.anchoredPosition.y, SetOrbY, groundY, 0.42f).SetEase(Ease.InQuad))
+            .AppendCallback(Land)
+            .AppendInterval(0.35f)
+            .AppendCallback(LoadGame)
+            .SetLink(gameObject);
+    }
+
+    private void Land()
+    {
+        AudioManager.Play(Sfx.Land);
+        if (lanes != null) lanes.Pluck(lanes.Count / 2, 16f);
+        orb.DOPunchScale(new Vector3(0.45f, -0.35f, 0f), 0.35f, 6, 0.7f).SetLink(orb.gameObject);
+        UIBurst.Spawn(fxLayer, new Vector2(orb.anchoredPosition.x, gameOrbY), burstSprite, landColor, 10, 140f);
+    }
+
+    private void LoadGame()
+    {
+        handoff = true;
+        SceneManager.LoadScene(GameSession.Mode == GameMode.Regular ? puzzleSceneName : gameSceneName);
     }
 }

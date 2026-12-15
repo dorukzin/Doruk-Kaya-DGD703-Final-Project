@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e3d663f4bbe81634ca67b30d612a0fa5, type: 3}
   m_Name: AudioLibrary
   m_EditorClassIdentifier: Assembly-CSharp::AudioLibrary
-  music: {fileID: 8300000, guid: e88fe1aaf90a70641913b6dd50afdc95, type: 3}
+  music: {fileID: 8300000, guid: 0c7c8a11f82987d418a298be0bf994a6, type: 3}
   effects:
   - {fileID: 8300000, guid: bd57b10f50b5d7743bd8ca53e51b5039, type: 3}
   - {fileID: 8300000, guid: aa2fce7c92d2c504e96d96a47b560136, type: 3}
@@ -28,3 +28,6 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 1f3f2130629ecba43afb966ede93b587, type: 3}
   - {fileID: 8300000, guid: 65bcd841d0b4ca04eadbdeac6952fcbd, type: 3}
   - {fileID: 8300000, guid: a00f49b82279a964f9b237c93fd022e7, type: 3}
+  - {fileID: 8300000, guid: b0b3b207e0739114ba6f43ce7866e1dd, type: 3}
+  - {fileID: 8300000, guid: 35ac15b263d7c2647896d663d750224d, type: 3}
+  - {fileID: 8300000, guid: 602cb5ec53dffb743a5ce24fab6a9916, type: 3}

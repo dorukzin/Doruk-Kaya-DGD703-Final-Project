@@ -4,8 +4,9 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-// Oyuncu: seritler arasinda ziplayan parlayan top. Serit sayisi oyun sirasinda artabilir,
-// bu yuzden x konumu her karede LaneField'dan okunur (seritler kayinca top da kayar).
+// Oyuncu: gitar telleri arasinda ziplayan parlayan top. Tel sayisi oyun sirasinda artabilir,
+// bu yuzden x konumu her karede LaneField'dan okunur (teller kayinca top da kayar).
+// Top bir tele konunca o tel tinlar ve kendi notasi calar (E A D G B e).
 // Mobil: SwipeInput (parmak kaydirma). PC: A/D veya sol/sag ok tuslari.
 // Kalkan ve miknatis guclendirmelerinin gorselleri de burada.
 [RequireComponent(typeof(RectTransform))]
@@ -29,6 +30,8 @@ public class PlayerOrb : MonoBehaviour
     public bool IsInvulnerable => Time.time < invulnerableUntil;
     public bool HasShield { get; private set; }
     public bool InputEnabled { get; set; } = true;
+    // REGULAR'daki "ters kontrol" bolumleri: sola kaydirinca saga gider.
+    public bool Reversed { get; set; }
     public float Y => rect.anchoredPosition.y;
     public Vector2 Position => rect.anchoredPosition;
 
@@ -70,9 +73,13 @@ public class PlayerOrb : MonoBehaviour
         if (!Mathf.Approximately(visualLane, lane)) HopTo(lane, hopDuration * 0.5f);
     }
 
+    // Her serit degisiminden once sorulur (false = hareket yok). PUZZLE bolumleri hamle sayar.
+    public Func<bool> BeforeMove;
+
     public void Move(int direction)
     {
         if (!InputEnabled || Time.timeScale == 0f || lanes == null || lanes.Count == 0) return;
+        if (Reversed) direction = -direction;
 
         int target = Mathf.Clamp(lane + direction, 0, lanes.Count - 1);
         rect.DOKill(true);
@@ -80,13 +87,22 @@ public class PlayerOrb : MonoBehaviour
 
         if (target == lane)
         {
-            // Kenara carpti: kucuk bir "hayir" titremesi.
+            // Kenara carpti: kucuk bir "hayir" titremesi, tel hafifce sallanir.
             rect.DOPunchScale(new Vector3(-0.15f, 0.1f, 0f), 0.15f, 6, 0.6f).SetLink(gameObject);
+            lanes.Pluck(lane, 3f);
+            return;
+        }
+
+        // PUZZLE bolumu: hamle hakki bittiyse top yerinde titrer.
+        if (BeforeMove != null && !BeforeMove())
+        {
+            rect.DOShakeAnchorPos(0.25f, new Vector2(14f, 0f), 18, 0f).SetLink(gameObject);
             return;
         }
 
         lane = target;
-        AudioManager.Play(Sfx.Hop, UnityEngine.Random.Range(0.95f, 1.08f), 0.6f);
+        AudioManager.Play(Sfx.Hop, lanes.Pitch(lane), 0.55f);
+        lanes.Pluck(lane, 9f);
         HopTo(lane, hopDuration);
         // Juice: ziplarken yatay uzayip dikey ezilir (squash & stretch).
         rect.DOPunchScale(new Vector3(0.3f, -0.2f, 0f), hopDuration * 1.6f, 6, 0.8f).SetLink(gameObject);
@@ -132,9 +148,10 @@ public class PlayerOrb : MonoBehaviour
 
         if (core == null) return;
         DOTween.Kill(core);
-        int blinks = Mathf.Max(2, Mathf.RoundToInt(invulnerableTime / 0.1f));
+        // Yavas yanip sonme (hizli flas goz yorar).
+        int blinks = Mathf.Max(2, Mathf.RoundToInt(invulnerableTime / 0.16f));
         if (blinks % 2 == 1) blinks++;
-        DOTween.To(() => core.color.a, alpha => SetAlpha(core, alpha), 0.2f, 0.1f)
+        DOTween.To(() => core.color.a, alpha => SetAlpha(core, alpha), 0.3f, invulnerableTime / blinks)
             .SetLoops(blinks, LoopType.Yoyo)
             .SetTarget(core)
             .SetLink(gameObject)

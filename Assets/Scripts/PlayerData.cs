@@ -1,12 +1,14 @@
 using UnityEngine;
 
-// Kalici oyuncu verisi (PlayerPrefs): en iyi skor, kivilcim kasasi, acilan toplar ve secili top.
+// Kalici oyuncu verisi (PlayerPrefs): en iyi skor, nota kasasi, acilan toplar ve gitarlar, secililer.
 public static class PlayerData
 {
     private const string BestKey = "BestScore";
     private const string SparksKey = "Sparks";
     private const string SelectedKey = "SkinSelected";
     private const string OwnedPrefix = "SkinOwned_";
+    private const string GuitarSelectedKey = "GuitarSelected";
+    private const string GuitarOwnedPrefix = "GuitarOwned_";
 
     public static int BestScore
     {
@@ -18,20 +20,20 @@ public static class PlayerData
         }
     }
 
-    // Kasadaki kivilcim (magazada harcanir).
-    public static int Sparks => PlayerPrefs.GetInt(SparksKey, 0);
+    // Kasadaki nota (para birimi). Kayit anahtari eski adiyla "Sparks" kalir: birikim kaybolmaz.
+    public static int Notes => PlayerPrefs.GetInt(SparksKey, 0);
 
-    public static void AddSparks(int amount)
+    public static void AddNotes(int amount)
     {
         if (amount <= 0) return;
-        PlayerPrefs.SetInt(SparksKey, Sparks + amount);
+        PlayerPrefs.SetInt(SparksKey, Notes + amount);
         PlayerPrefs.Save();
     }
 
     public static bool TrySpend(int amount)
     {
-        if (Sparks < amount) return false;
-        PlayerPrefs.SetInt(SparksKey, Sparks - amount);
+        if (Notes < amount) return false;
+        PlayerPrefs.SetInt(SparksKey, Notes - amount);
         PlayerPrefs.Save();
         return true;
     }
@@ -51,6 +53,59 @@ public static class PlayerData
         set
         {
             PlayerPrefs.SetInt(SelectedKey, value);
+            PlayerPrefs.Save();
+        }
+    }
+
+    // ---- REGULAR mod ilerlemesi
+
+    // Eslestirme bolumleri eski kosu bolumlerinden farkli: ilerleme yeni anahtarlarla tutulur.
+    private const string LevelUnlockedKey = "PuzzleUnlocked";
+    private const string LevelStarsPrefix = "PuzzleStars_";
+
+    // Acilmis en yuksek bolum (1'den baslar). Bir bolum bitince bir sonraki acilir.
+    public static int UnlockedLevel => Mathf.Clamp(PlayerPrefs.GetInt(LevelUnlockedKey, 1), 1, PuzzleCatalog.Count);
+
+    public static int LevelStars(int level) => PlayerPrefs.GetInt(LevelStarsPrefix + level, 0);
+
+    public static bool IsLevelCleared(int level) => LevelStars(level) > 0;
+
+    // Bolum bitti: en iyi yildiz sayisi saklanir, sonraki bolum acilir. Ilk kez mi bitti, onu dondurur.
+    public static bool CompleteLevel(int level, int stars)
+    {
+        bool firstClear = !IsLevelCleared(level);
+        if (stars > LevelStars(level)) PlayerPrefs.SetInt(LevelStarsPrefix + level, stars);
+        if (level + 1 > PlayerPrefs.GetInt(LevelUnlockedKey, 1))
+            PlayerPrefs.SetInt(LevelUnlockedKey, Mathf.Min(level + 1, PuzzleCatalog.Count));
+        PlayerPrefs.Save();
+        return firstClear;
+    }
+
+    public static int TotalStars
+    {
+        get
+        {
+            int total = 0;
+            for (int level = 1; level <= PuzzleCatalog.Count; level++) total += LevelStars(level);
+            return total;
+        }
+    }
+
+    // 0 numarali gitar (MIDNIGHT) herkeste acik gelir.
+    public static bool IsGuitarOwned(int guitar) => guitar == 0 || PlayerPrefs.GetInt(GuitarOwnedPrefix + guitar, 0) == 1;
+
+    public static void UnlockGuitar(int guitar)
+    {
+        PlayerPrefs.SetInt(GuitarOwnedPrefix + guitar, 1);
+        PlayerPrefs.Save();
+    }
+
+    public static int SelectedGuitar
+    {
+        get => PlayerPrefs.GetInt(GuitarSelectedKey, 0);
+        set
+        {
+            PlayerPrefs.SetInt(GuitarSelectedKey, value);
             PlayerPrefs.Save();
         }
     }

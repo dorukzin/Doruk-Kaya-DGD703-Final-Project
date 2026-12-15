@@ -15,7 +15,10 @@ public enum Sfx
     NewLane,
     Land,
     Buy,
-    Deny
+    Deny,
+    PianoNote,
+    PianoHammer,
+    PianoChord
 }
 
 // Oyundaki butun seslerin listesi. Assets/Resources/AudioLibrary.asset olarak durur,

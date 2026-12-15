@@ -16,13 +16,13 @@ MonoBehaviour:
   - name: NEON
     price: 0
     sprite: {fileID: 21300000, guid: 0bf13e5e10ba23143af421ee9de7b316, type: 3}
-    color: {r: 0.18039216, g: 0.9490196, b: 0.8156863, a: 1}
+    color: {r: 0.9137255, g: 0.7882353, b: 0.56078434, a: 1}
     spin: 0
     rainbow: 0
   - name: SKY
     price: 40
     sprite: {fileID: 21300000, guid: 0bf13e5e10ba23143af421ee9de7b316, type: 3}
-    color: {r: 0.30980393, g: 0.7019608, b: 1, a: 1}
+    color: {r: 0.34509805, g: 0.9647059, b: 0.88235295, a: 1}
     spin: 0
     rainbow: 0
   - name: FROST
@@ -40,7 +40,7 @@ MonoBehaviour:
   - name: NOVA
     price: 250
     sprite: {fileID: 21300000, guid: 8b39fe96fa046ba4cad224ff039ec422, type: 3}
-    color: {r: 0.60784316, g: 0.48235294, b: 1, a: 1}
+    color: {r: 0.9882353, g: 0.5921569, b: 0.49411765, a: 1}
     spin: 45
     rainbow: 0
   - name: PRISM

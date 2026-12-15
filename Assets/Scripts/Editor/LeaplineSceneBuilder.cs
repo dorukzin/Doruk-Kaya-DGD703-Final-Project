@@ -8,21 +8,23 @@ using UnityEngine.Events;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
+using Kit = LeaplineUiKit;
 
 // Tools > LEAPLINE > Build All Scenes
-// Splash, MainMenu ve Game sahnelerini, UI sprite'larini (9-slice ve top sekilleri dahil), sesleri,
-// magaza listesini (SkinLibrary) ve Build sirasini otomatik kurar.
+// Splash, MainMenu ve Game sahnelerini, UI sprite'larini (9-slice ve top sekilleri dahil), gitar gorsellerini
+// (LeaplineGuitarArt), UI paketini (LeaplineUiKit), sesleri, magaza listelerini (SkinLibrary, GuitarLibrary)
+// ve Build sirasini otomatik kurar. Ana menu LeaplineMenuBuilder.cs'de.
 // Dikey (portrait) mobil: referans cozunurluk 1080x1920, Match = 0 (genislik).
-public static class LeaplineSceneBuilder
+public static partial class LeaplineSceneBuilder
 {
-    private const string GameTitle = "LEAPLINE";
+    private const string GameTitle = "RIFF RUSH";
     private const string Tagline = "tap. leap. glow.";
 
     private const string SplashPath = "Assets/Scenes/Splash.unity";
     private const string MainMenuPath = "Assets/Scenes/MainMenu.unity";
     private const string GamePath = "Assets/Scenes/Game.unity";
 
-    private const string BackgroundPath = "Assets/Art/UI/UI_Background_Gradient.png";
+    private const string BackgroundPath = "Assets/Art/UI/UI_Background_Warm.png";
     private const string ButtonSpritePath = "Assets/Art/UI/UI_Button_Rounded.png";
     private const string PanelSpritePath = "Assets/Art/UI/UI_Panel_Rounded.png";
     private const string BarFillPath = "Assets/Art/UI/UI_Bar_Fill.png";
@@ -37,19 +39,20 @@ public static class LeaplineSceneBuilder
     private const string TitleGlowMaterialPath = "Assets/Fonts/TitleGlow.mat";
     private const string SkinLibraryPath = "Assets/Resources/SkinLibrary.asset";
 
-    // Menude 3 serit arasi mesafe (1080 genislik), Figma hi-fi ile ayni. Oyunda LaneField seriti 6'ya kadar cogaltir.
-    private const float LaneSpacing = 270f;
+    // Kopuk tel engelinin yuksekligi (teldeki bosluk) ve kivrik uclarin boyu.
+    private const float BrokenGap = 200f;
+    private const float BrokenEndSize = 110f;
     // Oyuncu topunun ekranin altindan yuksekligi (menu gecisi de buraya duser).
     private const float PlayerY = 390f;
 
     // Style guide paleti (menude kullanilanlar). Oyun ici: Pink #FF4F9A (can/tehlike), Spark #FFD23F (kivilcim/skor).
-    private static readonly Color Night = Hex("#0B0D1F");
-    private static readonly Color Panel = Hex("#1C2147");
-    private static readonly Color Mint = Hex("#2EF2D0");
-    private static readonly Color Soft = Hex("#F5F7FF");
-    private static readonly Color Spark = Hex("#FFD23F");
-    private static readonly Color Pink = Hex("#FF4F99");
-    private static readonly Color Violet = Hex("#9B7BFF");
+    private static readonly Color Night = Hex("#1E0D08");
+    private static readonly Color Panel = Hex("#45261E");
+    private static readonly Color Mint = Hex("#E9C98F"); // sade bej/krem (eski neon nane yerine)
+    private static readonly Color Soft = Hex("#F6FEFD");
+    private static readonly Color Spark = Hex("#F2C35A");
+    private static readonly Color Pink = Hex("#D8674C"); // yumusak kiremit (eski neon pembe yerine)
+    private static readonly Color Violet = Hex("#FC977E");
 
     private static Sprite buttonSprite;
     private static Sprite panelSprite;
@@ -74,63 +77,134 @@ public static class LeaplineSceneBuilder
             return;
         }
         if (!EditorUtility.DisplayDialog("LEAPLINE",
-                "Splash.unity, MainMenu.unity ve Game.unity bastan kurulacak (varsa uzerine yazilir). Devam?", "Evet", "Hayir"))
+                "Splash, MainMenu, Game ve Puzzle sahneleri bastan kurulacak (varsa uzerine yazilir). Devam?", "Evet", "Hayir"))
             return;
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
 
-        titleGlow = null;
         PrepareSprites();
+        LeaplineUiKit.Build();
+        LeaplineGuitarArt.Build();
         BuildSkinLibrary();
         LeaplineAudioBuilder.BuildAudio();
+        ConfigureBranding();
         BuildSplash();
         BuildMainMenu();
         BuildGame();
+        BuildPuzzle();
+        BuildStageShow();
         SetBuildOrder();
         ConfigureQualityLevels();
 
         EditorSceneManager.OpenScene(SplashPath);
-        Debug.Log("LEAPLINE: Splash, MainMenu ve Game hazir. Build sirasi: Splash, MainMenu, Game.");
+        Debug.Log("LEAPLINE: Splash, MainMenu, Game ve Puzzle hazir. Build sirasi: Splash, MainMenu, Game, Puzzle.");
     }
 
     // ------------------------------------------------------------ SPLASH
+
+    // Oyunun adi ve uygulama ikonu (Assets/Art/Branding).
+    private const string ProductName = "RIFF RUSH";
+    private const string AppIconPath = "Assets/Art/Branding/UI_App_Icon.png";
+
+    private static void ConfigureBranding()
+    {
+        PlayerSettings.productName = ProductName;
+        var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(AppIconPath);
+        if (icon != null) PlayerSettings.SetIconsForTargetGroup(BuildTargetGroup.Unknown, new[] { icon });
+    }
 
     private static void BuildSplash()
     {
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         CreateCamera();
         Transform canvas = CreateCanvas("SplashCanvas");
+        if (Kit.SplashMain == null)
+        {
+            BuildTextSplash(scene, canvas);
+            return;
+        }
+
+        // Arka: bulanik kopya (farkli en-boy oranlarinda); on: 9:16 yukleme gorseli ekrani doldurur.
+        var blur = CreateRect("SplashBlur", canvas);
+        Stretch(blur, 0f);
+        AddImage(blur, Kit.SplashBlur, Color.white).raycastTarget = false;
+        var blurFit = blur.gameObject.AddComponent<AspectRatioFitter>();
+        blurFit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+        blurFit.aspectRatio = Kit.SplashMain.rect.width / Kit.SplashMain.rect.height;
+
+        var art = CreateRect("SplashArt", canvas);
+        Stretch(art, 0f);
+        AddImage(art, Kit.SplashMain, Color.white).raycastTarget = false;
+        var artFit = art.gameObject.AddComponent<AspectRatioFitter>();
+        artFit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent; // gorsel 9:16, yanlar dolu
+        artFit.aspectRatio = blurFit.aspectRatio;
+
+        // Gercek yukleme cubugu: gorseldeki bos rayin ic kismina, gorsele gore oransal. Dolum, gorselin
+        // kendi sari dolgusundan uretildi; genisligi buyur (dilimli sprite, yuvarlak uclar bozulmaz).
+        var barArea = CreateRect("LoadingBar", art);
+        barArea.anchorMin = new Vector2(242f / 1038f, 1f - 1684f / 1846f);
+        barArea.anchorMax = new Vector2(789f / 1038f, 1f - 1637f / 1846f);
+        barArea.offsetMin = Vector2.zero;
+        barArea.offsetMax = Vector2.zero;
+        var barFill = CreateRect("LoadingBarFill", barArea);
+        barFill.anchorMin = Vector2.zero;
+        barFill.anchorMax = new Vector2(0.08f, 1f);
+        barFill.offsetMin = Vector2.zero;
+        barFill.offsetMax = Vector2.zero;
+        var fillImage = barFill.gameObject.AddComponent<Image>();
+        fillImage.sprite = Kit.SplashBarFill != null ? Kit.SplashBarFill : barFillSprite;
+        fillImage.type = Image.Type.Sliced;
+        fillImage.pixelsPerUnitMultiplier = 1f / 1.04f; // gorsel ekranda ~1.04 kat buyuk; uclar ayni oranda
+        fillImage.raycastTarget = false;
+
+        var manager = new GameObject("SplashManager");
+        var loader = manager.AddComponent<SplashLoader>();
+        var so = new SerializedObject(loader);
+        so.FindProperty("loadingFill").objectReferenceValue = fillImage;
+        so.FindProperty("fillBar").objectReferenceValue = barFill;
+        so.FindProperty("screenGroup").objectReferenceValue = canvas.gameObject.AddComponent<CanvasGroup>();
+        so.FindProperty("nextSceneName").stringValue = "MainMenu";
+        so.ApplyModifiedPropertiesWithoutUndo();
+
+        EditorSceneManager.SaveScene(scene, SplashPath);
+    }
+
+    // Yedek: gorsel yoksa eski yazili splash.
+    private static void BuildTextSplash(UnityEngine.SceneManagement.Scene scene, Transform canvas)
+    {
         CreateBackground(canvas);
 
-        var logo = CreateText("LogoText", GameTitle, canvas, 150f, FontStyles.Bold, Mint);
-        logo.characterSpacing = 10f;
-        logo.fontSharedMaterial = TitleGlowMaterial(logo);
-        SetRect(logo.rectTransform, Center, Center, Center, new Vector2(0f, 120f), new Vector2(1000f, 220f));
+        // Logo: altin pena + LEAPLINE (UI paketinin kalin konturlu yazisi).
+        var pick = CreateRect("LogoPick", canvas);
+        SetRect(pick, Center, Center, Center, new Vector2(0f, 330f), new Vector2(220f, 242f));
+        AddImage(pick, Kit.PickGold, Color.white);
+        pick.gameObject.AddComponent<TitleBreathe>();
 
-        var tagline = CreateText("TaglineText", Tagline, canvas, 44f, FontStyles.Normal, Soft);
-        SetRect(tagline.rectTransform, Center, Center, Center, new Vector2(0f, -10f), new Vector2(900f, 80f));
+        var logo = CreateText("LogoText", GameTitle, canvas, 172f, FontStyles.Normal, Kit.Cream);
+        logo.fontSharedMaterial = Kit.FontOutline;
+        logo.characterSpacing = 4f;
+        SetRect(logo.rectTransform, Center, Center, Center, new Vector2(0f, 100f), new Vector2(1040f, 230f));
 
-        // Yukleme cubugu: alt-orta
+        var tagline = CreateText("TaglineText", Tagline.ToUpperInvariant(), canvas, 48f, FontStyles.Normal, Kit.Gold);
+        SetRect(tagline.rectTransform, Center, Center, Center, new Vector2(0f, -40f), new Vector2(900f, 80f));
+
+        // Yukleme cubugu: alt-orta, gomulu kutu icinde altin dolgu
         var barBackground = CreateRect("LoadingBarBackground", canvas);
-        SetRect(barBackground, BottomCenter, BottomCenter, BottomCenter, new Vector2(0f, 320f), new Vector2(720f, 44f));
-        var barBgImage = barBackground.gameObject.AddComponent<Image>();
-        barBgImage.sprite = panelSprite;
-        barBgImage.type = Image.Type.Sliced;
-        barBgImage.pixelsPerUnitMultiplier = 2f;
-        barBgImage.color = Panel;
+        SetRect(barBackground, BottomCenter, BottomCenter, BottomCenter, new Vector2(0f, 320f), new Vector2(720f, 60f));
+        AddSliced(barBackground, Kit.Inset, Color.white, 2.2f);
 
         var barFill = CreateRect("LoadingBarFill", barBackground);
-        Stretch(barFill, 8f);
+        Stretch(barFill, 12f);
         var fillImage = barFill.gameObject.AddComponent<Image>();
         fillImage.sprite = barFillSprite;
         fillImage.type = Image.Type.Filled;
         fillImage.fillMethod = Image.FillMethod.Horizontal;
         fillImage.fillOrigin = (int)Image.OriginHorizontal.Left;
         fillImage.fillAmount = 0f;
-        fillImage.color = Mint;
+        fillImage.color = Kit.Gold;
 
-        var loadingText = CreateText("LoadingText", "LOADING", canvas, 34f, FontStyles.Bold, new Color(Soft.r, Soft.g, Soft.b, 0.7f));
-        loadingText.characterSpacing = 12f;
-        SetRect(loadingText.rectTransform, BottomCenter, BottomCenter, BottomCenter, new Vector2(0f, 380f), new Vector2(600f, 60f));
+        var loadingText = CreateText("LoadingText", "LOADING", canvas, 36f, FontStyles.Normal, Kit.Muted);
+        loadingText.characterSpacing = 10f;
+        SetRect(loadingText.rectTransform, BottomCenter, BottomCenter, BottomCenter, new Vector2(0f, 392f), new Vector2(600f, 60f));
 
         var manager = new GameObject("SplashManager");
         var loader = manager.AddComponent<SplashLoader>();
@@ -144,115 +218,6 @@ public static class LeaplineSceneBuilder
         EditorSceneManager.SaveScene(scene, SplashPath);
     }
 
-    // ------------------------------------------------------------ MAIN MENU
-
-    private static void BuildMainMenu()
-    {
-        var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-        CreateCamera();
-        Transform canvas = CreateCanvas("MainMenuCanvas");
-        CreateEventSystem();
-        CreateBackground(canvas);
-        var laneLines = CreateLanes(canvas, 630f);
-        var lanesRoot = (RectTransform)laneLines[0].transform.parent;
-
-        // Ust grup (baslik, slogan, en iyi skor): Play'de yukari ucar.
-        var header = CreateRect("Header", canvas);
-        Stretch(header, 0f);
-
-        var title = CreateText("TitleText", GameTitle, header, 138f, FontStyles.Bold, Mint);
-        SetRect(title.rectTransform, TopCenter, TopCenter, TopCenter, new Vector2(0f, -230f), new Vector2(1000f, 220f));
-        title.characterSpacing = 8f;
-        title.fontSharedMaterial = TitleGlowMaterial(title);
-        title.gameObject.AddComponent<TitleBreathe>();
-
-        var tagline = CreateText("TaglineText", Tagline, header, 44f, FontStyles.Normal, new Color(Soft.r, Soft.g, Soft.b, 0.8f));
-        SetRect(tagline.rectTransform, TopCenter, TopCenter, TopCenter, new Vector2(0f, -440f), new Vector2(900f, 80f));
-
-        var best = CreateText("BestScoreText", "BEST 0", header, 44f, FontStyles.Bold, Spark);
-        best.characterSpacing = 6f;
-        SetRect(best.rectTransform, TopCenter, TopCenter, TopCenter, new Vector2(0f, -520f), new Vector2(900f, 70f));
-
-        // Kivilcim kasasi: sag ust
-        var wallet = CreateSparkPill("WalletPill", canvas, 44f, out TextMeshProUGUI walletText, out _);
-        SetRect(wallet, TopRight, TopRight, TopRight, new Vector2(-40f, -40f), new Vector2(250f, 86f));
-        var walletGroup = wallet.gameObject.AddComponent<CanvasGroup>();
-
-        // Top: ortadaki seritte suzulur. Dokununca oyun baslar.
-        var orb = CreateMenuOrb(canvas, -880f, out Button orbButton);
-        var tap = CreateText("TapText", "TAP THE ORB TO PLAY", canvas, 34f, FontStyles.Bold, new Color(Soft.r, Soft.g, Soft.b, 0.85f));
-        tap.characterSpacing = 6f;
-        SetRect(tap.rectTransform, TopCenter, TopCenter, Center, new Vector2(0f, -1000f), new Vector2(900f, 60f));
-
-        // Butonlar: alt-orta (basparmak bolgesi)
-        var buttonGroup = CreateRect("ButtonGroup", canvas);
-        SetRect(buttonGroup, BottomCenter, BottomCenter, BottomCenter, new Vector2(0f, 70f), new Vector2(720f, 650f));
-        var playButton = CreateButton("PlayButton", "PLAY", buttonGroup, true);
-        StackInGroup(playButton, 0);
-        var shopButton = CreateButton("ShopButton", "SHOP", buttonGroup, false);
-        StackInGroup(shopButton, 1);
-        var settingsButton = CreateButton("SettingsButton", "SETTINGS", buttonGroup, false);
-        StackInGroup(settingsButton, 2);
-        var quitButton = CreateButton("QuitButton", "QUIT", buttonGroup, false);
-        StackInGroup(quitButton, 3);
-
-        var version = CreateText("VersionText", "v0.2", canvas, 28f, FontStyles.Normal, new Color(1f, 1f, 1f, 0.5f));
-        version.alignment = TextAlignmentOptions.BottomRight;
-        SetRect(version.rectTransform, BottomRight, BottomRight, BottomRight, new Vector2(-30f, 20f), new Vector2(300f, 50f));
-        var versionGroup = version.gameObject.AddComponent<CanvasGroup>();
-
-        // Paneller + manager
-        var manager = new GameObject("MainMenuManager");
-        var settings = CreateSettingsPanel(canvas, manager);
-        var shop = CreateShopPanel(canvas, manager, walletText, orb.GetComponent<SkinView>(), out Button shopBackButton, out Button[] cardButtons);
-
-        // Parcacik katmani: her seyin ustunde (magazadaki satin alma patlamasi da gorunsun)
-        var fxLayer = CreateRect("FxLayer", canvas);
-        Stretch(fxLayer, 0f);
-
-        var shopSo = new SerializedObject(shop);
-        shopSo.FindProperty("fxLayer").objectReferenceValue = fxLayer;
-        shopSo.FindProperty("burstSprite").objectReferenceValue = barFillSprite;
-        shopSo.ApplyModifiedPropertiesWithoutUndo();
-
-        var controller = manager.AddComponent<MainMenuController>();
-        var so = new SerializedObject(controller);
-        so.FindProperty("settingsPanel").objectReferenceValue = settings.Panel;
-        so.FindProperty("shop").objectReferenceValue = shop;
-        so.FindProperty("buttonGroup").objectReferenceValue = buttonGroup;
-        so.FindProperty("header").objectReferenceValue = header;
-        var fades = so.FindProperty("fadeOnPlay");
-        fades.arraySize = 2;
-        fades.GetArrayElementAtIndex(0).objectReferenceValue = walletGroup;
-        fades.GetArrayElementAtIndex(1).objectReferenceValue = versionGroup;
-        so.FindProperty("lanesRoot").objectReferenceValue = lanesRoot;
-        so.FindProperty("orb").objectReferenceValue = orb;
-        so.FindProperty("tapText").objectReferenceValue = tap;
-        so.FindProperty("bestText").objectReferenceValue = best;
-        so.FindProperty("walletText").objectReferenceValue = walletText;
-        so.FindProperty("fxLayer").objectReferenceValue = fxLayer;
-        so.FindProperty("burstSprite").objectReferenceValue = barFillSprite;
-        so.FindProperty("landColor").colorValue = Mint;
-        so.FindProperty("gameSceneName").stringValue = "Game";
-        so.FindProperty("gameOrbY").floatValue = PlayerY;
-        so.ApplyModifiedPropertiesWithoutUndo();
-
-        UnityEventTools.AddPersistentListener(playButton.onClick, new UnityAction(controller.Play));
-        UnityEventTools.AddPersistentListener(orbButton.onClick, new UnityAction(controller.Play));
-        UnityEventTools.AddPersistentListener(shopButton.onClick, new UnityAction(controller.OpenShop));
-        UnityEventTools.AddPersistentListener(settingsButton.onClick, new UnityAction(controller.OpenSettings));
-        UnityEventTools.AddPersistentListener(quitButton.onClick, new UnityAction(controller.Quit));
-        UnityEventTools.AddPersistentListener(settings.BackButton.onClick, new UnityAction(controller.CloseSettings));
-        UnityEventTools.AddPersistentListener(shopBackButton.onClick, new UnityAction(shop.Close));
-        for (int i = 0; i < cardButtons.Length; i++)
-            UnityEventTools.AddIntPersistentListener(cardButtons[i].onClick, new UnityAction<int>(shop.Select), i);
-
-        settings.Panel.gameObject.SetActive(false);
-        PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
-
-        EditorSceneManager.SaveScene(scene, MainMenuPath);
-    }
-
     // ------------------------------------------------------------ GAME
 
     private static void BuildGame()
@@ -262,30 +227,67 @@ public static class LeaplineSceneBuilder
         Transform canvas = CreateCanvas("GameCanvas");
         CreateEventSystem();
         CreateBackground(canvas);
-        var lanes = CreateLaneField(canvas);
 
-        // Hiz cizgileri (GameManager uretir): seritlerin ustunde, pistin altinda.
-        var streakLayer = CreateRect("StreakLayer", canvas);
-        Stretch(streakLayer, 0f);
+        // Dunya: gitar, teller, pist ve top. Carpinca hepsi birlikte sarsilir (teldeki bosluklar engellerle hizali kalir).
+        var world = CreateRect("World", canvas);
+        Stretch(world, 0f);
+        var neck = CreateGuitarNeck(world, 0f);
+        CreateTopShade(world, 760f);
+        var lanes = CreateLaneField(world, 0);
 
-        // Pist: lazerler, uyarilar, kivilcimlar ve guclendirmeler bunun icinde asagi akar. Sablonlar kapali durur.
-        var track = CreateRect("Track", canvas);
+        // Pist: kopuk teller, uyarilar, kivilcimlar ve guclendirmeler bunun icinde asagi akar. Sablonlar kapali durur.
+        var track = CreateRect("Track", world);
         Stretch(track, 0f);
-        var sparkTemplate = CreateSparkTemplate(track);
-        var barrierTemplate = CreateLaserTemplate(track);
+        var sparkTemplate = CreateNoteTemplate(track, "NoteTemplate", Kit.NoteWhite, Color.white, 92f);
+        var goldTemplate = CreateNoteTemplate(track, "GoldNoteTemplate", Kit.NoteGold, Spark, 112f);
+        var sourTemplate = CreateNoteTemplate(track, "SourNoteTemplate", Kit.NoteSour, Pink, 96f);
+        var finishTemplate = CreateFinishTemplate(track);
+        var barrierTemplate = CreateBrokenStringTemplate(track);
+        var hammerTemplate = CreateHammerTemplate(track);
         var warningTemplate = CreateWarningTemplate(track);
-        var shieldTemplate = CreatePowerUpTemplate(track, "ShieldTemplate", "S", Mint);
-        var magnetTemplate = CreatePowerUpTemplate(track, "MagnetTemplate", "M", Violet);
+        var shieldTemplate = CreatePowerUpTemplate(track, "ShieldTemplate", "S", Mint, Kit.PowerShield);
+        var magnetTemplate = CreatePowerUpTemplate(track, "MagnetTemplate", "M", Violet, Kit.PowerMagnet);
+
+        // Isiklar sonuk (DARK STAGE) bolumleri: pistin ust kismi kararir, nesneler ancak topa yaklasinca gorunur.
+        // GameManager yeni nesneleri pistin basina ekler (golgenin altinda kalir); uyarilar sona eklenir, ustte gorunur.
+        var darkShade = CreateRect("DarkShade", track);
+        SetRect(darkShade, new Vector2(0f, 1f), new Vector2(1f, 1f), TopCenter, Vector2.zero, new Vector2(0f, 1250f));
+        AddImage(darkShade, LeaplineGuitarArt.ShadeSprite, new Color(Night.r, Night.g, Night.b, 0.97f));
+        darkShade.gameObject.SetActive(false);
+
+        // CHASE: alttan yukselen golge (yuksekligi GameManager ayarlar). Notalarin ustunde, topun altinda.
+        var chaser = CreateRect("ChaserShadow", world);
+        SetRect(chaser, new Vector2(0f, 0f), new Vector2(1f, 0f), BottomCenter, Vector2.zero, new Vector2(0f, 0f));
+        var chaserFog = CreateRect("ChaserFog", chaser);
+        Stretch(chaserFog, 0f);
+        chaserFog.localScale = new Vector3(1f, -1f, 1f);
+        AddImage(chaserFog, LeaplineGuitarArt.ShadeSprite, new Color(0.35f, 0.02f, 0.16f, 0.92f));
+        var chaserEdge = CreateRect("ChaserEdge", chaser);
+        SetRect(chaserEdge, new Vector2(0f, 1f), new Vector2(1f, 1f), TopCenter, Vector2.zero, new Vector2(0f, 10f));
+        AddImage(chaserEdge, barFillSprite, new Color(Pink.r, Pink.g, Pink.b, 0.9f));
+        chaser.gameObject.SetActive(false);
+
+        // BOSS: pistin tepesinde tacli dev kirmizi pena. Notalar ona vurur.
+        var boss = CreateRect("BossPick", world);
+        SetRect(boss, TopCenter, TopCenter, Center, new Vector2(0f, -660f), new Vector2(230f, 252f));
+        AddImage(boss, Kit.PickRed, Color.white);
+        var bossCrown = CreateRect("BossCrown", boss);
+        SetRect(bossCrown, Center, Center, Center, new Vector2(0f, 150f), new Vector2(120f, 120f));
+        AddImage(bossCrown, Kit.IconCrown, Color.white);
+        var bossFace = CreateText("BossFace", ">:(", boss, 64f, FontStyles.Normal, Kit.Cream);
+        bossFace.fontSharedMaterial = Kit.FontOutline;
+        SetRect(bossFace.rectTransform, Center, Center, Center, new Vector2(0f, 26f), new Vector2(200f, 100f));
+        boss.gameObject.SetActive(false);
 
         // Oyuncu topu: alt-orta (basparmak bolgesinin ustu). Rengi ve sekli magazada secilen topa gore.
-        var player = CreateRect("PlayerOrb", canvas);
+        var player = CreateRect("PlayerOrb", world);
         SetRect(player, BottomCenter, BottomCenter, Center, new Vector2(0f, PlayerY), new Vector2(76f, 76f));
         var magnetAura = CreateRect("MagnetAura", player);
         SetRect(magnetAura, Center, Center, Center, Vector2.zero, new Vector2(420f, 420f));
-        var magnetAuraImage = AddImage(magnetAura, glowSprite, new Color(Violet.r, Violet.g, Violet.b, 0.55f));
+        var magnetAuraImage = AddImage(magnetAura, glowSprite, new Color(Violet.r, Violet.g, Violet.b, 0.35f));
         var playerGlow = CreateRect("PlayerGlow", player);
         SetRect(playerGlow, Center, Center, Center, Vector2.zero, new Vector2(300f, 300f));
-        var playerGlowImage = AddImage(playerGlow, glowSprite, new Color(Mint.r, Mint.g, Mint.b, 0.6f));
+        var playerGlowImage = AddImage(playerGlow, glowSprite, new Color(Mint.r, Mint.g, Mint.b, 0.4f));
         playerGlow.gameObject.AddComponent<TitleBreathe>();
         var shieldRing = CreateRect("ShieldRing", player);
         SetRect(shieldRing, Center, Center, Center, Vector2.zero, new Vector2(136f, 136f));
@@ -293,7 +295,7 @@ public static class LeaplineSceneBuilder
         var playerCore = CreateRect("PlayerCore", player);
         Stretch(playerCore, 0f);
         var playerCoreImage = AddImage(playerCore, circleSprite, Mint);
-        AddSkinView(player.gameObject, playerCoreImage, playerGlowImage, 0.6f, -1);
+        AddSkinView(player.gameObject, playerCoreImage, playerGlowImage, 0.4f, -1);
         var orb = player.gameObject.AddComponent<PlayerOrb>();
         var orbSo = new SerializedObject(orb);
         orbSo.FindProperty("lanes").objectReferenceValue = lanes;
@@ -321,154 +323,223 @@ public static class LeaplineSceneBuilder
         var hudGroup = hudRoot.gameObject.AddComponent<CanvasGroup>();
         var hud = hudRoot.gameObject.AddComponent<GameHud>();
 
-        var sparkPill = CreateSparkPill("SparkCounter", hudRoot, 52f, out TextMeshProUGUI sparkText, out Image sparkBackground);
-        SetRect(sparkPill, TopLeft, TopLeft, TopLeft, new Vector2(48f, -54f), new Vector2(260f, 100f));
+        var sparkPill = CreateSparkPill("SparkCounter", hudRoot, 52f, out TextMeshProUGUI sparkText, out _);
+        SetRect(sparkPill, TopLeft, TopLeft, TopLeft, new Vector2(40f, -50f), new Vector2(260f, 100f));
 
-        var scoreText = CreateText("ScoreText", "0", hudRoot, 76f, FontStyles.Bold, Soft);
-        SetRect(scoreText.rectTransform, TopCenter, TopCenter, Center, new Vector2(0f, -104f), new Vector2(420f, 100f));
-        var timer = CreateText("TimerText", "0:00", hudRoot, 34f, FontStyles.Bold, new Color(Soft.r, Soft.g, Soft.b, 0.55f));
-        SetRect(timer.rectTransform, TopCenter, TopCenter, TopCenter, new Vector2(0f, -160f), new Vector2(300f, 50f));
+        var scoreText = CreateText("ScoreText", "0", hudRoot, 96f, FontStyles.Normal, Kit.Cream);
+        scoreText.fontSharedMaterial = Kit.FontOutline;
+        SetRect(scoreText.rectTransform, TopCenter, TopCenter, Center, new Vector2(0f, -104f), new Vector2(420f, 124f));
+        var timer = CreateText("TimerText", "0:00", hudRoot, 38f, FontStyles.Normal, Kit.Muted);
+        SetRect(timer.rectTransform, TopCenter, TopCenter, TopCenter, new Vector2(0f, -166f), new Vector2(300f, 54f));
 
         var heartRow = CreateRect("Hearts", hudRoot);
-        SetRect(heartRow, TopLeft, TopLeft, TopLeft, new Vector2(52f, -176f), new Vector2(240f, 64f));
+        SetRect(heartRow, TopLeft, TopLeft, TopLeft, new Vector2(46f, -168f), new Vector2(240f, 70f));
         var hearts = new Image[3];
         for (int i = 0; i < 3; i++)
         {
             var heart = CreateRect($"Heart{i + 1}", heartRow);
-            SetRect(heart, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(i * 76f, 0f), new Vector2(60f, 56f));
-            hearts[i] = AddImage(heart, heartSprite, Pink);
+            SetRect(heart, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(i * 74f, 0f), new Vector2(68f, 68f));
+            hearts[i] = AddImage(heart, Kit.IconHeart, Color.white);
         }
 
-        var comboText = CreateText("ComboText", "x2", hudRoot, 60f, FontStyles.Bold, Spark);
+        var comboText = CreateText("ComboText", "x2", hudRoot, 66f, FontStyles.Normal, Kit.Gold);
+        comboText.fontSharedMaterial = Kit.FontOutline;
         comboText.alignment = TextAlignmentOptions.MidlineLeft;
-        SetRect(comboText.rectTransform, TopLeft, TopLeft, new Vector2(0f, 0.5f), new Vector2(300f, -208f), new Vector2(200f, 80f));
+        SetRect(comboText.rectTransform, TopLeft, TopLeft, new Vector2(0f, 0.5f), new Vector2(300f, -208f), new Vector2(200f, 84f));
 
         var magnetBarRoot = CreateRect("MagnetBar", hudRoot);
-        SetRect(magnetBarRoot, TopLeft, TopLeft, TopLeft, new Vector2(52f, -262f), new Vector2(212f, 22f));
-        var magnetBarBg = AddImage(magnetBarRoot, panelSprite, Panel);
-        magnetBarBg.type = Image.Type.Sliced;
-        magnetBarBg.pixelsPerUnitMultiplier = 4f;
+        SetRect(magnetBarRoot, TopLeft, TopLeft, TopLeft, new Vector2(48f, -254f), new Vector2(212f, 32f));
+        AddSliced(magnetBarRoot, Kit.Inset, Color.white, 4f);
         var magnetFill = CreateRect("MagnetBarFill", magnetBarRoot);
-        Stretch(magnetFill, 4f);
+        Stretch(magnetFill, 7f);
         var magnetFillImage = AddImage(magnetFill, barFillSprite, Violet);
         magnetFillImage.type = Image.Type.Filled;
         magnetFillImage.fillMethod = Image.FillMethod.Horizontal;
 
-        var pauseButton = CreateIconButton("PauseButton", hudRoot);
-        SetRect((RectTransform)pauseButton.transform, TopRight, TopRight, TopRight, new Vector2(-48f, -48f), new Vector2(112f, 112f));
+        var pauseButton = CreateIconButton("PauseButton", hudRoot, Kit.ButtonDark, Kit.IconPause, 112f, 60f);
+        SetRect((RectTransform)pauseButton.transform, TopRight, TopRight, TopRight, new Vector2(-40f, -44f), new Vector2(112f, 112f));
 
-        var dim = new Color(Soft.r, Soft.g, Soft.b, 0.35f);
-        var bottomHint = CreateText("SwipeHintText", "<   SWIPE   >", hudRoot, 34f, FontStyles.Bold, dim);
+        var bottomHint = CreateText("SwipeHintText", "<   SWIPE   >", hudRoot, 36f, FontStyles.Normal, new Color(Kit.Cream.r, Kit.Cream.g, Kit.Cream.b, 0.4f));
         bottomHint.characterSpacing = 6f;
         SetRect(bottomHint.rectTransform, BottomCenter, BottomCenter, BottomCenter, new Vector2(0f, 50f), new Vector2(700f, 60f));
+
+        // REGULAR hedef cubugu: hedef kelimesi (SPARKS / SURVIVE ...), ilerleme (12 / 40) ve dolan cubuk.
+        var goalRoot = CreateRect("GoalBar", hudRoot);
+        SetRect(goalRoot, TopCenter, TopCenter, TopCenter, new Vector2(0f, -300f), new Vector2(600f, 122f));
+        AddSliced(goalRoot, Kit.Inset, Color.white, 1.4f);
+        var goalTitle = CreateText("GoalTitleText", "SONG", goalRoot, 36f, FontStyles.Normal, Kit.Gold);
+        goalTitle.alignment = TextAlignmentOptions.MidlineLeft;
+        SetRect(goalTitle.rectTransform, TopLeft, TopLeft, TopLeft, new Vector2(32f, -12f), new Vector2(320f, 54f));
+        var goalText = CreateText("GoalProgressText", "0 / 10", goalRoot, 42f, FontStyles.Normal, Kit.Cream);
+        goalText.fontSharedMaterial = Kit.FontOutline;
+        goalText.alignment = TextAlignmentOptions.MidlineRight;
+        SetRect(goalText.rectTransform, TopRight, TopRight, TopRight, new Vector2(-32f, -10f), new Vector2(260f, 58f));
+        var goalTrack = CreateRect("GoalBarTrack", goalRoot);
+        SetRect(goalTrack, new Vector2(0f, 0f), new Vector2(1f, 0f), BottomCenter, new Vector2(0f, 20f), new Vector2(-64f, 30f));
+        AddImage(goalTrack, barFillSprite, new Color(0f, 0f, 0f, 0.45f));
+        var goalFillRect = CreateRect("GoalBarFill", goalTrack);
+        Stretch(goalFillRect, 4f);
+        var goalFill = AddImage(goalFillRect, barFillSprite, Kit.Hex("#A2EC5E"));
+        goalFill.type = Image.Type.Filled;
+        goalFill.fillMethod = Image.FillMethod.Horizontal;
+        goalFill.fillOrigin = (int)Image.OriginHorizontal.Left;
+        goalFill.fillAmount = 0f;
+        goalRoot.gameObject.SetActive(false);
 
         var hudSo = new SerializedObject(hud);
         hudSo.FindProperty("group").objectReferenceValue = hudGroup;
         hudSo.FindProperty("scoreText").objectReferenceValue = scoreText;
         hudSo.FindProperty("sparkText").objectReferenceValue = sparkText;
         hudSo.FindProperty("sparkCounter").objectReferenceValue = sparkPill;
-        hudSo.FindProperty("sparkCounterBackground").objectReferenceValue = sparkBackground;
+        hudSo.FindProperty("sparkCounterBackground").objectReferenceValue = null; // hap koyu; renk flasi yerine punch yeter
         hudSo.FindProperty("timerText").objectReferenceValue = timer;
         hudSo.FindProperty("comboText").objectReferenceValue = comboText;
         hudSo.FindProperty("magnetBar").objectReferenceValue = magnetFillImage;
-        var heartsProp = hudSo.FindProperty("hearts");
-        heartsProp.arraySize = hearts.Length;
-        for (int i = 0; i < hearts.Length; i++)
-            heartsProp.GetArrayElementAtIndex(i).objectReferenceValue = hearts[i];
+        SetObjects(hudSo.FindProperty("hearts"), hearts);
+        hudSo.FindProperty("goalRoot").objectReferenceValue = goalRoot;
+        hudSo.FindProperty("goalTitle").objectReferenceValue = goalTitle;
+        hudSo.FindProperty("goalText").objectReferenceValue = goalText;
+        hudSo.FindProperty("goalFill").objectReferenceValue = goalFill;
+        hudSo.FindProperty("timerColor").colorValue = Kit.Muted;
+        hudSo.FindProperty("timerWarningColor").colorValue = Kit.Hex("#FF6E7A");
         hudSo.ApplyModifiedPropertiesWithoutUndo();
 
         // Sayim, ipucu ve bildirim yazilari (ekranin ortasi)
-        var countdown = CreateText("CountdownText", "3", canvas, 240f, FontStyles.Bold, Soft);
-        countdown.fontSharedMaterial = TitleGlowMaterial(countdown);
-        SetRect(countdown.rectTransform, Center, Center, Center, new Vector2(0f, 220f), new Vector2(800f, 320f));
+        var countdown = CreateText("CountdownText", "3", canvas, 260f, FontStyles.Normal, Kit.Cream);
+        countdown.fontSharedMaterial = Kit.FontOutline;
+        SetRect(countdown.rectTransform, Center, Center, Center, new Vector2(0f, 220f), new Vector2(800f, 340f));
 
         var hint = CreateRect("HintGroup", canvas);
         SetRect(hint, Center, Center, Center, new Vector2(0f, -90f), new Vector2(1000f, 300f));
         var hintGroup = hint.gameObject.AddComponent<CanvasGroup>();
         hintGroup.blocksRaycasts = false;
-        var hintSwipe = CreateText("HintSwipeText", "SWIPE LEFT / RIGHT", hint, 58f, FontStyles.Bold, Soft);
-        SetRect(hintSwipe.rectTransform, TopCenter, TopCenter, TopCenter, Vector2.zero, new Vector2(1000f, 80f));
-        var hintKeys = CreateText("HintKeysText", "PC:  A / D  or  ARROW KEYS", hint, 38f, FontStyles.Bold, new Color(Soft.r, Soft.g, Soft.b, 0.6f));
-        SetRect(hintKeys.rectTransform, TopCenter, TopCenter, TopCenter, new Vector2(0f, -90f), new Vector2(1000f, 60f));
-        var hintGoal = CreateText("HintGoalText", "COLLECT SPARKS  -  DODGE LASERS", hint, 42f, FontStyles.Bold, Spark);
-        SetRect(hintGoal.rectTransform, TopCenter, TopCenter, TopCenter, new Vector2(0f, -180f), new Vector2(1000f, 60f));
+        var hintSwipe = CreateText("HintSwipeText", "SWIPE LEFT / RIGHT", hint, 64f, FontStyles.Normal, Kit.Cream);
+        hintSwipe.fontSharedMaterial = Kit.FontOutline;
+        SetRect(hintSwipe.rectTransform, TopCenter, TopCenter, TopCenter, Vector2.zero, new Vector2(1000f, 84f));
+        var hintKeys = CreateText("HintKeysText", "PC:  A / D  or  ARROW KEYS", hint, 38f, FontStyles.Normal, Kit.Muted);
+        SetRect(hintKeys.rectTransform, TopCenter, TopCenter, TopCenter, new Vector2(0f, -92f), new Vector2(1000f, 60f));
+        var hintGoal = CreateText("HintGoalText", "GRAB NOTES  -  AVOID BROKEN STRINGS", hint, 42f, FontStyles.Normal, Kit.Gold);
+        hintGoal.fontSharedMaterial = Kit.FontOutline;
+        AutoSize(hintGoal, 26f);
+        SetRect(hintGoal.rectTransform, TopCenter, TopCenter, TopCenter, new Vector2(0f, -170f), new Vector2(1000f, 130f));
 
-        var banner = CreateText("BannerText", "SPEED UP!", canvas, 96f, FontStyles.Bold, Mint);
-        banner.characterSpacing = 6f;
-        SetRect(banner.rectTransform, Center, Center, Center, new Vector2(0f, 360f), new Vector2(1000f, 140f));
+        var banner = CreateText("BannerText", "SPEED UP!", canvas, 104f, FontStyles.Normal, Kit.Gold);
+        banner.fontSharedMaterial = Kit.FontOutline;
+        AutoSize(banner, 56f);
+        SetRect(banner.rectTransform, Center, Center, Center, new Vector2(0f, 360f), new Vector2(1020f, 150f));
 
         var manager = new GameObject("GameManager");
 
         // Pause paneli
-        var pausePanel = CreatePanel(canvas, "PausePanel", new Vector2(0.12f, 0.32f), new Vector2(0.88f, 0.68f), out RectTransform pauseWindow);
-        var pausedText = CreateText("PausedTitleText", "PAUSED", pauseWindow, 72f, FontStyles.Bold, Mint);
-        pausedText.characterSpacing = 8f;
-        SetRect(pausedText.rectTransform, TopCenter, TopCenter, TopCenter, new Vector2(0f, -50f), new Vector2(700f, 110f));
-        var resumeButton = CreateButton("ResumeButton", "RESUME", pauseWindow, true);
-        PlaceInWindow(resumeButton, -190f, 600f);
-        var pauseSettingsButton = CreateButton("PauseSettingsButton", "SETTINGS", pauseWindow, false);
-        PlaceInWindow(pauseSettingsButton, -350f, 600f);
-        var pauseMenuButton = CreateButton("PauseMainMenuButton", "MAIN MENU", pauseWindow, false);
-        PlaceInWindow(pauseMenuButton, -510f, 600f);
+        var pausePanel = CreatePanel(canvas, "PausePanel", new Vector2(0.1f, 0.33f), new Vector2(0.9f, 0.67f), out RectTransform pauseWindow);
+        AddRibbon(pauseWindow, "PausedRibbon", "PAUSED", new Vector2(0f, 34f), 600f, out _, out _);
+        var resumeButton = CreateButton("ResumeButton", "RESUME", pauseWindow, Kit.ButtonGreen, 62f);
+        PlaceInWindow(resumeButton, -130f, 580f);
+        var pauseSettingsButton = CreateButton("PauseSettingsButton", "SETTINGS", pauseWindow, Kit.ButtonPurple, 54f);
+        PlaceInWindow(pauseSettingsButton, -290f, 580f);
+        var pauseMenuButton = CreateButton("PauseMainMenuButton", "MAIN MENU", pauseWindow, Kit.ButtonDark, 54f);
+        PlaceInWindow(pauseMenuButton, -450f, 580f);
 
         // Settings paneli (Pause ustunde acilir)
         var settings = CreateSettingsPanel(canvas, manager);
 
-        // Sonuc paneli (Game Over)
-        var resultPanel = CreatePanel(canvas, "ResultPanel", new Vector2(0.08f, 0.22f), new Vector2(0.92f, 0.78f), out RectTransform resultWindow);
-        var resultTitle = CreateText("ResultTitleText", "GAME OVER", resultWindow, 104f, FontStyles.Bold, Pink);
-        resultTitle.characterSpacing = 4f;
-        SetRect(resultTitle.rectTransform, TopCenter, TopCenter, Center, new Vector2(0f, -110f), new Vector2(860f, 150f));
-        var resultScore = CreateText("ResultScoreText", "0", resultWindow, 130f, FontStyles.Bold, Spark);
-        SetRect(resultScore.rectTransform, TopCenter, TopCenter, TopCenter, new Vector2(0f, -185f), new Vector2(700f, 140f));
-        var resultNewBest = CreateText("ResultNewBestText", "NEW BEST!", resultWindow, 54f, FontStyles.Bold, Mint);
-        resultNewBest.characterSpacing = 6f;
-        SetRect(resultNewBest.rectTransform, TopCenter, TopCenter, Center, new Vector2(0f, -360f), new Vector2(700f, 70f));
-        var resultStats = CreateText("ResultStatsText", "BEST 0    TIME 0:00", resultWindow, 38f, FontStyles.Bold, new Color(Soft.r, Soft.g, Soft.b, 0.8f));
-        SetRect(resultStats.rectTransform, TopCenter, TopCenter, TopCenter, new Vector2(0f, -405f), new Vector2(800f, 60f));
+        // Sonuc paneli: ustte 3 yildiz (REGULAR), seritte baslik, skor, kazanilan kivilcim, butonlar.
+        var resultPanel = CreatePanel(canvas, "ResultPanel", new Vector2(0.07f, 0.19f), new Vector2(0.93f, 0.77f), out RectTransform resultWindow);
+        var starRow = CreateRect("ResultStarRow", resultWindow);
+        SetRect(starRow, TopCenter, TopCenter, Center, new Vector2(0f, 186f), new Vector2(560f, 210f));
+        var resultStars = new Image[3];
+        for (int i = 0; i < 3; i++)
+        {
+            bool middle = i == 1;
+            var star = CreateRect($"ResultStar{i + 1}", starRow);
+            SetRect(star, Center, Center, Center, new Vector2((i - 1) * 172f, middle ? 18f : -14f), middle ? new Vector2(196f, 196f) : new Vector2(152f, 152f));
+            star.localEulerAngles = new Vector3(0f, 0f, (1 - i) * 14f);
+            resultStars[i] = AddImage(star, Kit.IconStarEmpty, Color.white);
+        }
+        starRow.gameObject.SetActive(false);
+
+        AddRibbon(resultWindow, "ResultRibbon", "GAME OVER", new Vector2(0f, 34f), 800f, out TextMeshProUGUI resultTitle, out _);
+        var resultInfo = CreateText("ResultInfoText", "", resultWindow, 34f, FontStyles.Normal, Kit.Muted);
+        AutoSize(resultInfo, 22f);
+        SetRect(resultInfo.rectTransform, TopCenter, TopCenter, TopCenter, new Vector2(0f, -114f), new Vector2(840f, 52f));
+        var resultScore = CreateText("ResultScoreText", "0", resultWindow, 150f, FontStyles.Normal, Kit.Gold);
+        resultScore.fontSharedMaterial = Kit.FontOutline;
+        SetRect(resultScore.rectTransform, TopCenter, TopCenter, TopCenter, new Vector2(0f, -170f), new Vector2(760f, 176f));
+        var resultNewBest = CreateText("ResultNewBestText", "NEW BEST!", resultWindow, 58f, FontStyles.Normal, Kit.Hex("#A2EC5E"));
+        resultNewBest.fontSharedMaterial = Kit.FontOutline;
+        SetRect(resultNewBest.rectTransform, TopCenter, TopCenter, Center, new Vector2(0f, -384f), new Vector2(760f, 80f));
+        var resultStats = CreateText("ResultStatsText", "BEST 0    TIME 0:00", resultWindow, 40f, FontStyles.Normal, Kit.Cream);
+        AutoSize(resultStats, 26f);
+        SetRect(resultStats.rectTransform, TopCenter, TopCenter, TopCenter, new Vector2(0f, -432f), new Vector2(840f, 58f));
 
         // Kazanilan kivilcim satiri: ikon + "+37     TOTAL 412" (yazi uzadikca ortada kalir)
         var sparkRow = CreateRect("ResultSparksRow", resultWindow);
-        SetRect(sparkRow, TopCenter, TopCenter, TopCenter, new Vector2(0f, -478f), new Vector2(860f, 64f));
+        SetRect(sparkRow, TopCenter, TopCenter, TopCenter, new Vector2(0f, -504f), new Vector2(860f, 74f));
         var rowLayout = sparkRow.gameObject.AddComponent<HorizontalLayoutGroup>();
         rowLayout.childAlignment = TextAnchor.MiddleCenter;
-        rowLayout.spacing = 22f;
+        rowLayout.spacing = 16f;
         rowLayout.childControlWidth = true;
         rowLayout.childControlHeight = false;
         rowLayout.childForceExpandWidth = false;
         rowLayout.childForceExpandHeight = false;
         var rowIcon = CreateRect("ResultSparkIcon", sparkRow);
-        rowIcon.sizeDelta = new Vector2(30f, 30f);
-        rowIcon.localEulerAngles = new Vector3(0f, 0f, 45f);
-        AddImage(rowIcon, barFillSprite, Spark);
+        rowIcon.sizeDelta = new Vector2(66f, 66f);
+        AddImage(rowIcon, Kit.IconGem, Color.white);
         var rowIconLayout = rowIcon.gameObject.AddComponent<LayoutElement>();
-        rowIconLayout.minWidth = 30f;
-        rowIconLayout.preferredWidth = 30f;
-        var resultSparks = CreateText("ResultSparksText", "+0     TOTAL 0", sparkRow, 44f, FontStyles.Bold, Spark);
-        resultSparks.rectTransform.sizeDelta = new Vector2(0f, 64f);
+        rowIconLayout.minWidth = 66f;
+        rowIconLayout.preferredWidth = 66f;
+        var resultSparks = CreateText("ResultSparksText", "+0     TOTAL 0", sparkRow, 46f, FontStyles.Normal, Kit.Gold);
+        resultSparks.fontSharedMaterial = Kit.FontOutline;
+        resultSparks.rectTransform.sizeDelta = new Vector2(0f, 74f);
 
-        var restartButton = CreateButton("RestartButton", "RESTART", resultWindow, true);
-        PlaceInWindow(restartButton, -575f, 640f);
-        var resultMenuButton = CreateButton("ResultMainMenuButton", "MAIN MENU", resultWindow, false);
-        PlaceInWindow(resultMenuButton, -740f, 640f);
+        // Butonlar: [TEKRAR] [NEXT] yan yana (NEXT gizlenince TEKRAR ortaya kayar), altta MAIN MENU.
+        var buttonRow = CreateRect("ResultButtonRow", resultWindow);
+        SetRect(buttonRow, BottomCenter, BottomCenter, BottomCenter, new Vector2(0f, 214f), new Vector2(860f, 156f));
+        var buttonLayout = buttonRow.gameObject.AddComponent<HorizontalLayoutGroup>();
+        buttonLayout.childAlignment = TextAnchor.MiddleCenter;
+        buttonLayout.spacing = 24f;
+        buttonLayout.childControlWidth = true;
+        buttonLayout.childControlHeight = true;
+        buttonLayout.childForceExpandWidth = false;
+        buttonLayout.childForceExpandHeight = false;
+        var restartButton = CreateButton("RestartButton", "PLAY AGAIN", buttonRow, Kit.ButtonPurple, 50f);
+        SetLayoutSize(restartButton, 400f, 156f);
+        var nextButton = CreateButton("NextButton", "NEXT", buttonRow, Kit.ButtonGreen, 64f);
+        SetLayoutSize(nextButton, 400f, 156f);
+        nextButton.gameObject.SetActive(false);
+        var resultMenuButton = CreateButton("ResultMainMenuButton", "MAIN MENU", resultWindow, Kit.ButtonDark, 46f);
+        SetRect((RectTransform)resultMenuButton.transform, BottomCenter, BottomCenter, BottomCenter, new Vector2(0f, 56f), new Vector2(480f, 132f));
+
+        // 50. bolum: piyano sinematigi (en ustte, ekrani kaplar; dokununca atlanir).
+        var pianoFinale = CreatePianoFinale(canvas);
 
         // GameManager baglantilari
         var game = manager.AddComponent<GameManager>();
         var gameSo = new SerializedObject(game);
         gameSo.FindProperty("player").objectReferenceValue = orb;
         gameSo.FindProperty("lanes").objectReferenceValue = lanes;
+        gameSo.FindProperty("neck").objectReferenceValue = neck;
+        gameSo.FindProperty("world").objectReferenceValue = world;
         gameSo.FindProperty("track").objectReferenceValue = track;
-        gameSo.FindProperty("streakLayer").objectReferenceValue = streakLayer;
         gameSo.FindProperty("fxLayer").objectReferenceValue = fxLayer;
         gameSo.FindProperty("sparkTemplate").objectReferenceValue = sparkTemplate;
         gameSo.FindProperty("barrierTemplate").objectReferenceValue = barrierTemplate;
         gameSo.FindProperty("warningTemplate").objectReferenceValue = warningTemplate;
         gameSo.FindProperty("shieldTemplate").objectReferenceValue = shieldTemplate;
         gameSo.FindProperty("magnetTemplate").objectReferenceValue = magnetTemplate;
+        gameSo.FindProperty("goldTemplate").objectReferenceValue = goldTemplate;
+        gameSo.FindProperty("sourTemplate").objectReferenceValue = sourTemplate;
+        gameSo.FindProperty("finishTemplate").objectReferenceValue = finishTemplate;
+        gameSo.FindProperty("chaserShadow").objectReferenceValue = chaser;
+        gameSo.FindProperty("bossRoot").objectReferenceValue = boss;
+        gameSo.FindProperty("pianoFinale").objectReferenceValue = pianoFinale;
+        gameSo.FindProperty("hammerTemplate").objectReferenceValue = hammerTemplate;
         gameSo.FindProperty("hud").objectReferenceValue = hud;
         gameSo.FindProperty("burstSprite").objectReferenceValue = barFillSprite;
+        gameSo.FindProperty("darkShade").objectReferenceValue = darkShade.gameObject;
         gameSo.FindProperty("countdownText").objectReferenceValue = countdown;
         gameSo.FindProperty("hintGroup").objectReferenceValue = hintGroup;
+        gameSo.FindProperty("hintGoalText").objectReferenceValue = hintGoal;
         gameSo.FindProperty("bannerText").objectReferenceValue = banner;
         gameSo.FindProperty("pausePanel").objectReferenceValue = pausePanel;
         gameSo.FindProperty("settingsPanel").objectReferenceValue = settings.Panel;
@@ -478,6 +549,13 @@ public static class LeaplineSceneBuilder
         gameSo.FindProperty("resultNewBest").objectReferenceValue = resultNewBest;
         gameSo.FindProperty("resultStats").objectReferenceValue = resultStats;
         gameSo.FindProperty("resultSparks").objectReferenceValue = resultSparks;
+        gameSo.FindProperty("resultInfo").objectReferenceValue = resultInfo;
+        gameSo.FindProperty("resultStarRow").objectReferenceValue = starRow.gameObject;
+        SetObjects(gameSo.FindProperty("resultStars"), resultStars);
+        gameSo.FindProperty("starFull").objectReferenceValue = Kit.IconStar;
+        gameSo.FindProperty("starEmpty").objectReferenceValue = Kit.IconStarEmpty;
+        gameSo.FindProperty("nextButton").objectReferenceValue = nextButton.gameObject;
+        gameSo.FindProperty("restartLabel").objectReferenceValue = restartButton.GetComponentInChildren<TextMeshProUGUI>();
         gameSo.FindProperty("sparkColor").colorValue = Spark;
         gameSo.FindProperty("hitColor").colorValue = Pink;
         gameSo.FindProperty("mintColor").colorValue = Mint;
@@ -490,6 +568,7 @@ public static class LeaplineSceneBuilder
         UnityEventTools.AddPersistentListener(pauseMenuButton.onClick, new UnityAction(game.GoToMainMenu));
         UnityEventTools.AddPersistentListener(settings.BackButton.onClick, new UnityAction(settings.Panel.Hide));
         UnityEventTools.AddPersistentListener(restartButton.onClick, new UnityAction(game.Restart));
+        UnityEventTools.AddPersistentListener(nextButton.onClick, new UnityAction(game.NextLevel));
         UnityEventTools.AddPersistentListener(resultMenuButton.onClick, new UnityAction(game.GoToMainMenu));
 
         pausePanel.gameObject.SetActive(false);
@@ -499,81 +578,185 @@ public static class LeaplineSceneBuilder
         EditorSceneManager.SaveScene(scene, GamePath);
     }
 
-    private static RectTransform CreateSparkTemplate(Transform track)
+    // Layout grubu icindeki butonun boyu.
+    private static void SetLayoutSize(Button button, float width, float height)
     {
-        var spark = CreateRect("SparkTemplate", track);
-        SetRect(spark, BottomCenter, BottomCenter, Center, Vector2.zero, new Vector2(56f, 56f));
-        var glow = CreateRect("SparkGlow", spark);
-        SetRect(glow, Center, Center, Center, Vector2.zero, new Vector2(190f, 190f));
-        AddImage(glow, glowSprite, new Color(Spark.r, Spark.g, Spark.b, 0.55f));
-        var core = CreateRect("SparkCore", spark);
-        Stretch(core, 0f);
-        core.localEulerAngles = new Vector3(0f, 0f, 45f);
-        AddImage(core, barFillSprite, Spark);
-        return spark;
+        var layout = button.gameObject.AddComponent<LayoutElement>();
+        layout.minWidth = width;
+        layout.preferredWidth = width;
+        layout.minHeight = height;
+        layout.preferredHeight = height;
     }
 
-    // Lazer kapisi: iki yanda parlayan direk, aralarinda beyaz cekirdekli pembe isin ve yumusak pembe hale.
-    // Genisligi oyunda serit araligina gore ayarlanir (direkler kenarlara, isin aradaki boslugu doldurur).
-    private static RectTransform CreateLaserTemplate(Transform track)
+    // Nota sablonu: arkada renkli hale (NoteGlow) + nota (NoteCore). Beyaz nota oyunda tel rengine boyanir.
+    private static RectTransform CreateNoteTemplate(Transform track, string name, Sprite sprite, Color glowColor, float size)
+    {
+        var note = CreateRect(name, track);
+        SetRect(note, BottomCenter, BottomCenter, Center, Vector2.zero, new Vector2(size, size));
+        var glow = CreateRect("NoteGlow", note);
+        SetRect(glow, Center, Center, Center, Vector2.zero, new Vector2(size * 2.2f, size * 2.2f));
+        AddImage(glow, glowSprite, new Color(glowColor.r, glowColor.g, glowColor.b, 0.4f));
+        var core = CreateRect("NoteCore", note);
+        Stretch(core, 0f);
+        AddImage(core, sprite, Color.white);
+        return note;
+    }
+
+    // Sarkinin sonu: pistin enine parlayan altin cizgi + "FINAL CHORD".
+    private static RectTransform CreateFinishTemplate(Transform track)
+    {
+        var finish = CreateRect("FinishTemplate", track);
+        SetRect(finish, BottomCenter, BottomCenter, Center, Vector2.zero, new Vector2(1000f, 40f));
+        var glow = CreateRect("FinishGlow", finish);
+        SetRect(glow, Center, Center, Center, Vector2.zero, new Vector2(1100f, 260f));
+        AddImage(glow, glowSprite, new Color(Spark.r, Spark.g, Spark.b, 0.45f));
+        var bar = CreateRect("FinishBar", finish);
+        Stretch(bar, 0f);
+        AddImage(bar, barFillSprite, Spark);
+        var label = CreateText("FinishText", "FINAL CHORD", finish, 58f, FontStyles.Normal, Kit.Cream);
+        label.fontSharedMaterial = Kit.FontOutline;
+        SetRect(label.rectTransform, Center, Center, Center, new Vector2(0f, 70f), new Vector2(700f, 90f));
+        return finish;
+    }
+
+    // Kopuk tel: seridin teli burada kopmus. Tepeden inen tel kivrilarak biter, alttan gelen de oyle (ters).
+    // Kivrimin ucunda pembe bir kor parlar, arkada cok hafif pembe bir hale. Telin kendisindeki bosluk
+    // LaneField'da acilir (GameManager her kare engelin yerini bildirir); bu sablon sadece kopuk uclari cizer.
+    private static RectTransform CreateBrokenStringTemplate(Transform track)
     {
         var root = CreateRect("BarrierTemplate", track);
-        SetRect(root, BottomCenter, BottomCenter, Center, Vector2.zero, new Vector2(227f, 64f));
+        SetRect(root, BottomCenter, BottomCenter, Center, Vector2.zero, new Vector2(227f, BrokenGap));
 
-        var glow = CreateRect("LaserGlow", root);
-        Stretch(glow, 0f);
-        glow.offsetMin = new Vector2(-50f, -70f);
-        glow.offsetMax = new Vector2(50f, 70f);
-        var glowImage = AddImage(glow, glowSprite, new Color(Pink.r, Pink.g, Pink.b, 0.45f));
+        var halo = CreateRect("BrokenHalo", root);
+        SetRect(halo, Center, Center, Center, Vector2.zero, new Vector2(230f, BrokenGap + 110f));
+        var haloImage = AddImage(halo, glowSprite, new Color(Pink.r, Pink.g, Pink.b, 0.26f));
 
-        var beam = CreateRect("LaserBeam", root);
-        beam.anchorMin = new Vector2(0f, 0.5f);
-        beam.anchorMax = new Vector2(1f, 0.5f);
-        beam.pivot = Center;
-        beam.anchoredPosition = Vector2.zero;
-        beam.sizeDelta = new Vector2(-36f, 18f);
-        AddImage(beam, barFillSprite, Pink);
-
-        var core = CreateRect("LaserCore", root);
-        core.anchorMin = new Vector2(0f, 0.5f);
-        core.anchorMax = new Vector2(1f, 0.5f);
-        core.pivot = Center;
-        core.anchoredPosition = Vector2.zero;
-        core.sizeDelta = new Vector2(-40f, 6f);
-        var coreImage = AddImage(core, barFillSprite, Hex("#FFE6F2"));
-
+        var ends = new RectTransform[2];
+        var wires = new Image[2];
+        var tips = new Image[2];
+        Vector2 tip = LeaplineGuitarArt.BrokenTip;
         for (int side = 0; side < 2; side++)
         {
-            string label = side == 0 ? "Left" : "Right";
-            var anchor = new Vector2(side, 0.5f);
-            var postGlow = CreateRect($"Post{label}Glow", root);
-            SetRect(postGlow, anchor, anchor, Center, Vector2.zero, new Vector2(110f, 110f));
-            AddImage(postGlow, glowSprite, new Color(Pink.r, Pink.g, Pink.b, 0.7f));
-            var post = CreateRect($"Post{label}", root);
-            SetRect(post, anchor, anchor, Center, Vector2.zero, new Vector2(34f, 34f));
-            AddImage(post, circleSprite, Pink);
-            var dot = CreateRect($"Post{label}Dot", post);
-            SetRect(dot, Center, Center, Center, Vector2.zero, new Vector2(14f, 14f));
-            AddImage(dot, circleSprite, Soft);
+            string label = side == 0 ? "Top" : "Bottom";
+            var anchor = new Vector2(0.5f, side == 0 ? 1f : 0f);
+            var end = CreateRect($"{label}End", root);
+            SetRect(end, anchor, anchor, TopCenter, Vector2.zero, new Vector2(BrokenEndSize, BrokenEndSize));
+            if (side == 1) end.localEulerAngles = new Vector3(0f, 0f, 180f);
+            wires[side] = AddImage(end, LeaplineGuitarArt.BrokenEndSprite, Soft);
+
+            var tipGlow = CreateRect($"{label}TipGlow", end);
+            SetRect(tipGlow, tip, tip, Center, Vector2.zero, new Vector2(58f, 58f));
+            tips[side] = AddImage(tipGlow, glowSprite, new Color(Pink.r, Pink.g, Pink.b, 0.75f));
+            var tipCore = CreateRect($"{label}TipCore", end);
+            SetRect(tipCore, tip, tip, Center, Vector2.zero, new Vector2(11f, 11f));
+            AddImage(tipCore, circleSprite, Hex("#FFD3E6"));
+            ends[side] = end;
         }
 
-        var laser = root.gameObject.AddComponent<LaserBeam>();
-        var so = new SerializedObject(laser);
-        so.FindProperty("core").objectReferenceValue = coreImage;
-        so.FindProperty("beam").objectReferenceValue = beam;
-        so.FindProperty("glow").objectReferenceValue = glowImage;
+        var broken = root.gameObject.AddComponent<BrokenString>();
+        var so = new SerializedObject(broken);
+        so.FindProperty("topEnd").objectReferenceValue = ends[0];
+        so.FindProperty("bottomEnd").objectReferenceValue = ends[1];
+        SetObjects(so.FindProperty("wires"), wires);
+        SetObjects(so.FindProperty("tips"), tips);
+        so.FindProperty("halo").objectReferenceValue = haloImage;
         so.ApplyModifiedPropertiesWithoutUndo();
         return root;
     }
 
-    // Lazer uyarisi: seridin tepesinde pembe daire icinde "!" (GameManager yanip sondurur).
+    // Piyano tokmagi: kopuk tel yerine (50. bolum). Altinda tele dusen golge, arkasinda altin hale.
+    private static RectTransform CreateHammerTemplate(Transform track)
+    {
+        var root = CreateRect("HammerTemplate", track);
+        SetRect(root, BottomCenter, BottomCenter, Center, Vector2.zero, new Vector2(227f, BrokenGap));
+        var halo = CreateRect("HammerHalo", root);
+        SetRect(halo, Center, Center, Center, Vector2.zero, new Vector2(300f, BrokenGap + 80f));
+        AddImage(halo, glowSprite, new Color(Spark.r, Spark.g, Spark.b, 0.22f));
+        var shadow = CreateRect("HammerShadow", root);
+        Stretch(shadow, 0f);
+        shadow.anchoredPosition = new Vector2(10f, -14f);
+        AddImage(shadow, Kit.PianoHammer, new Color(0f, 0f, 0f, 0.45f));
+        var head = CreateRect("HammerHead", root);
+        Stretch(head, 0f);
+        AddImage(head, Kit.PianoHammer, Color.white);
+        return root;
+    }
+
+    // Sinematik: siyah perde, spot isigi, ortada kuyruklu piyano (govde + ic + kapak), baslik ve beyaz parlama.
+    private static PianoFinale CreatePianoFinale(Transform canvas)
+    {
+        var root = CreateRect("PianoFinale", canvas);
+        Stretch(root, 0f);
+        var curtain = AddImage(root, null, new Color(0.02f, 0.015f, 0.04f, 1f));
+        curtain.raycastTarget = true;
+        var group = root.gameObject.AddComponent<CanvasGroup>();
+        var skip = root.gameObject.AddComponent<Button>();
+        skip.transition = Selectable.Transition.None;
+
+        var spot = CreateRect("Spotlight", root);
+        SetRect(spot, Center, Center, Center, new Vector2(0f, 40f), new Vector2(1500f, 1500f));
+        var spotImage = AddImage(spot, glowSprite, new Color(1f, 0.85f, 0.5f, 0f));
+
+        var piano = CreateRect("Piano", root);
+        SetRect(piano, Center, Center, new Vector2(0.5f, 0.55f), Vector2.zero, new Vector2(680f, 1024f));
+        var body = CreateRect("PianoBody", piano);
+        Stretch(body, 0f);
+        AddImage(body, Kit.PianoBody, Color.white);
+        var inside = CreateRect("PianoInside", piano);
+        Stretch(inside, 0f);
+        AddImage(inside, Kit.PianoInterior, Color.white);
+        var lid = CreateRect("PianoLid", piano);
+        Stretch(lid, 0f);
+        lid.pivot = new Vector2(24f / 340f, 0.5f);
+        AddImage(lid, Kit.PianoLid, Color.white);
+
+        var title = CreateText("FinaleTitle", "GRAND FINALE", root, 120f, FontStyles.Normal, Kit.Gold);
+        title.fontSharedMaterial = Kit.FontOutline;
+        SetRect(title.rectTransform, TopCenter, TopCenter, Center, new Vector2(0f, -250f), new Vector2(1000f, 150f));
+        var subtitle = CreateText("FinaleSubtitle", "THE PIANO", root, 70f, FontStyles.Normal, Kit.Cream);
+        subtitle.fontSharedMaterial = Kit.FontOutline;
+        subtitle.characterSpacing = 14f;
+        SetRect(subtitle.rectTransform, TopCenter, TopCenter, Center, new Vector2(0f, -370f), new Vector2(1000f, 100f));
+        var skipText = CreateText("SkipText", "TAP TO SKIP", root, 40f, FontStyles.Normal, Kit.Muted);
+        skipText.characterSpacing = 8f;
+        SetRect(skipText.rectTransform, BottomCenter, BottomCenter, Center, new Vector2(0f, 140f), new Vector2(800f, 70f));
+
+        var flash = CreateRect("Flash", root);
+        Stretch(flash, 0f);
+        var flashImage = AddImage(flash, null, new Color(1f, 0.97f, 0.88f, 0f));
+
+        var finale = root.gameObject.AddComponent<PianoFinale>();
+        var so = new SerializedObject(finale);
+        so.FindProperty("group").objectReferenceValue = group;
+        so.FindProperty("piano").objectReferenceValue = piano;
+        so.FindProperty("lid").objectReferenceValue = lid;
+        so.FindProperty("spotlight").objectReferenceValue = spotImage;
+        so.FindProperty("flash").objectReferenceValue = flashImage;
+        so.FindProperty("title").objectReferenceValue = title;
+        so.FindProperty("subtitle").objectReferenceValue = subtitle;
+        so.FindProperty("skipText").objectReferenceValue = skipText;
+        so.FindProperty("skipButton").objectReferenceValue = skip;
+        so.FindProperty("interiorTexture").objectReferenceValue = LeaplineGuitarArt.PianoNeckTexture;
+        so.FindProperty("keyboardSprite").objectReferenceValue = LeaplineGuitarArt.PianoKeysSprite;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        root.gameObject.SetActive(false);
+        return finale;
+    }
+
+    private static void SetObjects(SerializedProperty array, Object[] values)
+    {
+        array.arraySize = values.Length;
+        for (int i = 0; i < values.Length; i++) array.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
+    }
+
+    // Kopuk tel uyarisi: seridin tepesinde pembe daire icinde "!" (GameManager sakin bir nabizla atar).
     private static RectTransform CreateWarningTemplate(Transform track)
     {
         var root = CreateRect("WarningTemplate", track);
         SetRect(root, BottomCenter, BottomCenter, Center, Vector2.zero, new Vector2(46f, 46f));
         var glow = CreateRect("WarningGlow", root);
         SetRect(glow, Center, Center, Center, Vector2.zero, new Vector2(140f, 140f));
-        AddImage(glow, glowSprite, new Color(Pink.r, Pink.g, Pink.b, 0.6f));
+        AddImage(glow, glowSprite, new Color(Pink.r, Pink.g, Pink.b, 0.35f));
         var core = CreateRect("WarningCore", root);
         Stretch(core, 0f);
         AddImage(core, circleSprite, Pink);
@@ -582,14 +765,22 @@ public static class LeaplineSceneBuilder
         return root;
     }
 
-    // Guclendirme: parlayan renkli daire + ortasinda harf (S = Shield, M = Magnet).
-    private static RectTransform CreatePowerUpTemplate(Transform track, string name, string letter, Color color)
+    // Guclendirme: cizilmis simge (kalkan / miknatis), yoksa renkli daire + harf (S = Shield, M = Magnet).
+    private static RectTransform CreatePowerUpTemplate(Transform track, string name, string letter, Color color, Sprite icon = null)
     {
         var item = CreateRect(name, track);
         SetRect(item, BottomCenter, BottomCenter, Center, Vector2.zero, new Vector2(84f, 84f));
         var glow = CreateRect(name.Replace("Template", "Glow"), item);
-        SetRect(glow, Center, Center, Center, Vector2.zero, new Vector2(240f, 240f));
-        AddImage(glow, glowSprite, new Color(color.r, color.g, color.b, 0.6f));
+        SetRect(glow, Center, Center, Center, Vector2.zero, new Vector2(200f, 200f));
+        AddImage(glow, glowSprite, new Color(1f, 0.9f, 0.7f, 0.22f));
+        if (icon != null)
+        {
+            glow.gameObject.AddComponent<TitleBreathe>();
+            var pic = CreateRect(name.Replace("Template", "Icon"), item);
+            SetRect(pic, Center, Center, Center, Vector2.zero, new Vector2(120f, 120f));
+            AddImage(pic, icon, Color.white).preserveAspect = true;
+            return item;
+        }
         glow.gameObject.AddComponent<TitleBreathe>();
         var core = CreateRect(name.Replace("Template", "Core"), item);
         Stretch(core, 0f);
@@ -599,34 +790,12 @@ public static class LeaplineSceneBuilder
         return item;
     }
 
-    // Yuvarlak Pause butonu: koyu daire + mint cerceve + iki mint cubuk.
-    private static Button CreateIconButton(string name, Transform parent)
-    {
-        var rt = CreateRect(name, parent);
-        var image = rt.gameObject.AddComponent<Image>();
-        image.sprite = circleSprite;
-        image.color = Panel;
-        var outline = rt.gameObject.AddComponent<Outline>();
-        outline.effectColor = Mint;
-        outline.effectDistance = new Vector2(3f, -3f);
-        var button = rt.gameObject.AddComponent<Button>();
-        rt.gameObject.AddComponent<ButtonPunch>();
-
-        for (int i = 0; i < 2; i++)
-        {
-            var bar = CreateRect($"PauseBar{i + 1}", rt);
-            SetRect(bar, Center, Center, Center, new Vector2(i == 0 ? -14f : 14f, 0f), new Vector2(14f, 44f));
-            AddImage(bar, barFillSprite, Mint);
-        }
-        return button;
-    }
-
-    // Tam ekran karartma + ortada pencere. PanelAnimator ile fade + pop acilir.
+    // Tam ekran koyu karartma + ortada altin cerceveli pencere. PanelAnimator ile fade + pop acilir.
     private static PanelAnimator CreatePanel(Transform canvas, string name, Vector2 anchorMin, Vector2 anchorMax, out RectTransform window)
     {
         var panel = CreateRect(name, canvas);
         Stretch(panel, 0f);
-        panel.gameObject.AddComponent<Image>().color = new Color(Night.r, Night.g, Night.b, 0.75f);
+        panel.gameObject.AddComponent<Image>().color = new Color(Kit.Ink.r, Kit.Ink.g, Kit.Ink.b, 0.8f);
 
         window = CreateRect(name.Replace("Panel", "Window"), panel);
         window.anchorMin = anchorMin;
@@ -634,12 +803,8 @@ public static class LeaplineSceneBuilder
         window.offsetMin = Vector2.zero;
         window.offsetMax = Vector2.zero;
         var windowImage = window.gameObject.AddComponent<Image>();
-        windowImage.sprite = panelSprite;
+        windowImage.sprite = Kit.Frame;
         windowImage.type = Image.Type.Sliced;
-        windowImage.color = Panel;
-        var outline = window.gameObject.AddComponent<Outline>();
-        outline.effectColor = Mint;
-        outline.effectDistance = new Vector2(3f, -3f);
 
         var animator = panel.gameObject.AddComponent<PanelAnimator>();
         var so = new SerializedObject(animator);
@@ -657,31 +822,46 @@ public static class LeaplineSceneBuilder
     {
         public PanelAnimator Panel;
         public Button BackButton;
+        public Button QuitButton;
     }
 
-    // Settings paneli: ses, muzik, kalite + Back. SettingsMenu scripti verilen manager objesine eklenir.
-    private static SettingsRefs CreateSettingsPanel(Transform canvas, GameObject manager)
+    // Settings paneli: ses, muzik, kalite + Back (ana menude yaninda Quit). SettingsMenu scripti manager objesine eklenir.
+    private static SettingsRefs CreateSettingsPanel(Transform canvas, GameObject manager, bool withQuit = false)
     {
-        var panel = CreatePanel(canvas, "SettingsPanel", new Vector2(0.06f, 0.26f), new Vector2(0.94f, 0.74f), out RectTransform window);
+        var panel = CreatePanel(canvas, "SettingsPanel", new Vector2(0.06f, 0.25f), new Vector2(0.94f, 0.75f), out RectTransform window);
+        AddRibbon(window, "SettingsRibbon", "SETTINGS", new Vector2(0f, 34f), 660f, out _, out _);
 
-        var settingsTitle = CreateText("SettingsTitleText", "SETTINGS", window, 64f, FontStyles.Bold, Mint);
-        SetRect(settingsTitle.rectTransform, TopCenter, TopCenter, TopCenter, new Vector2(0f, -50f), new Vector2(700f, 100f));
+        var musicSlider = CreateVolumeSlider(window, -150f, "MusicSlider", "MUSIC");
+        var sfxSlider = CreateVolumeSlider(window, -300f, "SfxSlider", "SOUND FX");
+        var qualityDropdown = CreateQualityDropdown(window, -450f);
+        CreateRowLabel("LanguageLabel", "LANGUAGE", window, -600f);
+        var languageButton = CreateButton("LanguageButton", "ENGLISH", window, Kit.ButtonBlue, 42f);
+        SetRect((RectTransform)languageButton.transform, TopRight, TopRight, TopRight, new Vector2(-84f, -598f), new Vector2(420f, 110f));
 
-        var volumeSlider = CreateVolumeSlider(window, -220f);
-        var musicToggle = CreateMusicToggle(window, -360f);
-        var qualityDropdown = CreateQualityDropdown(window, -500f);
-
-        var backButton = CreateButton("BackButton", "BACK", window, false);
-        SetRect((RectTransform)backButton.transform, BottomCenter, BottomCenter, BottomCenter, new Vector2(0f, 60f), new Vector2(440f, 140f));
+        var backButton = CreateButton("BackButton", "BACK", window, Kit.ButtonGreen, 58f);
+        var backRect = (RectTransform)backButton.transform;
+        Button quitButton = null;
+        if (withQuit)
+        {
+            SetRect(backRect, BottomCenter, BottomCenter, BottomCenter, new Vector2(-198f, 56f), new Vector2(370f, 140f));
+            quitButton = CreateButton("QuitButton", "QUIT", window, Kit.ButtonRed, 58f);
+            SetRect((RectTransform)quitButton.transform, BottomCenter, BottomCenter, BottomCenter, new Vector2(198f, 56f), new Vector2(370f, 140f));
+        }
+        else
+        {
+            SetRect(backRect, BottomCenter, BottomCenter, BottomCenter, new Vector2(0f, 56f), new Vector2(440f, 140f));
+        }
 
         var settingsMenu = manager.AddComponent<SettingsMenu>();
         var settingsSo = new SerializedObject(settingsMenu);
-        settingsSo.FindProperty("volumeSlider").objectReferenceValue = volumeSlider;
-        settingsSo.FindProperty("musicToggle").objectReferenceValue = musicToggle;
+        settingsSo.FindProperty("musicSlider").objectReferenceValue = musicSlider;
+        settingsSo.FindProperty("sfxSlider").objectReferenceValue = sfxSlider;
         settingsSo.FindProperty("qualityDropdown").objectReferenceValue = qualityDropdown;
+        settingsSo.FindProperty("languageButton").objectReferenceValue = languageButton;
+        settingsSo.FindProperty("languageText").objectReferenceValue = languageButton.GetComponentInChildren<TextMeshProUGUI>();
         settingsSo.ApplyModifiedPropertiesWithoutUndo();
 
-        return new SettingsRefs { Panel = panel, BackButton = backButton };
+        return new SettingsRefs { Panel = panel, BackButton = backButton, QuitButton = quitButton };
     }
 
     // ------------------------------------------------------------ SETTINGS CONTROLS
@@ -699,67 +879,65 @@ public static class LeaplineSceneBuilder
         };
     }
 
+    // Ayar satiri: tum genislikte gomulu kutu + solda kalin etiket. Kontrol sagda durur.
     private static void CreateRowLabel(string name, string text, Transform parent, float y)
     {
-        var label = CreateText(name, text, parent, 44f, FontStyles.Bold, Soft);
+        var box = CreateRect(name.Replace("Label", "Row"), parent);
+        SetRect(box, new Vector2(0f, 1f), new Vector2(1f, 1f), TopCenter, new Vector2(0f, y + 16f), new Vector2(-90f, 122f));
+        AddSliced(box, Kit.Inset, Color.white, 1.3f);
+
+        var label = CreateText(name, text, parent, 46f, FontStyles.Normal, Kit.Cream);
+        label.fontSharedMaterial = Kit.FontOutline;
         label.alignment = TextAlignmentOptions.MidlineLeft;
-        SetRect(label.rectTransform, TopLeft, TopLeft, TopLeft, new Vector2(70f, y), new Vector2(330f, 90f));
+        SetRect(label.rectTransform, TopLeft, TopLeft, TopLeft, new Vector2(80f, y), new Vector2(330f, 90f));
     }
 
     private static void StyleDropdownText(TMP_Text text, float size)
     {
+        if (Kit.Font != null)
+        {
+            text.font = Kit.Font;
+            text.fontSharedMaterial = Kit.FontSoft;
+        }
         text.enableAutoSizing = false;
         text.fontSize = size;
-        text.fontStyle = FontStyles.Bold;
-        text.color = Soft;
+        text.fontStyle = FontStyles.Normal;
+        text.color = Kit.Cream;
         text.alignment = TextAlignmentOptions.MidlineLeft;
     }
 
-    private static Slider CreateVolumeSlider(Transform window, float y)
+    private static Slider CreateVolumeSlider(Transform window, float y, string name, string label)
     {
-        CreateRowLabel("VolumeLabel", "VOLUME", window, y);
+        CreateRowLabel(name + "Label", label, window, y);
         GameObject go = DefaultControls.CreateSlider(UiResources());
-        go.name = "VolumeSlider";
+        go.name = name;
         Parent(go, window);
         var rt = (RectTransform)go.transform;
-        SetRect(rt, TopRight, TopRight, TopRight, new Vector2(-70f, y - 25f), new Vector2(430f, 40f));
+        SetRect(rt, TopRight, TopRight, TopRight, new Vector2(-84f, y - 21f), new Vector2(420f, 48f));
 
-        go.transform.Find("Background").GetComponent<Image>().color = Night;
-        go.transform.Find("Fill Area/Fill").GetComponent<Image>().color = Mint;
+        var background = go.transform.Find("Background").GetComponent<Image>();
+        background.sprite = Kit.Inset;
+        background.type = Image.Type.Sliced;
+        background.pixelsPerUnitMultiplier = 2.6f;
+        background.color = Color.white;
+        var fill = go.transform.Find("Fill Area/Fill").GetComponent<Image>();
+        fill.sprite = barFillSprite;
+        fill.type = Image.Type.Simple;
+        fill.color = Kit.Gold;
         var handleArea = (RectTransform)go.transform.Find("Handle Slide Area");
-        handleArea.offsetMin = new Vector2(25f, 0f);
-        handleArea.offsetMax = new Vector2(-25f, 0f);
+        handleArea.offsetMin = new Vector2(26f, 0f);
+        handleArea.offsetMax = new Vector2(-26f, 0f);
         var handle = (RectTransform)handleArea.Find("Handle");
-        handle.sizeDelta = new Vector2(56f, 20f);
-        handle.GetComponent<Image>().color = Soft;
+        handle.sizeDelta = new Vector2(70f, 22f);
+        var handleImage = handle.GetComponent<Image>();
+        handleImage.sprite = Kit.Round;
+        handleImage.color = Color.white;
 
         var slider = go.GetComponent<Slider>();
         slider.minValue = 0f;
         slider.maxValue = 1f;
         slider.value = 0.8f;
         return slider;
-    }
-
-    private static Toggle CreateMusicToggle(Transform window, float y)
-    {
-        CreateRowLabel("MusicLabel", "MUSIC", window, y);
-        GameObject go = DefaultControls.CreateToggle(UiResources());
-        go.name = "MusicToggle";
-        Parent(go, window);
-        Object.DestroyImmediate(go.transform.Find("Label").gameObject); // eski Text etiketi; satir etiketi TMP
-        var rt = (RectTransform)go.transform;
-        SetRect(rt, TopRight, TopRight, TopRight, new Vector2(-70f, y), new Vector2(90f, 90f));
-
-        var background = (RectTransform)go.transform.Find("Background");
-        Stretch(background, 0f);
-        background.GetComponent<Image>().color = Night;
-        var checkmark = (RectTransform)background.Find("Checkmark");
-        Stretch(checkmark, 14f);
-        checkmark.GetComponent<Image>().color = Mint;
-
-        var toggle = go.GetComponent<Toggle>();
-        toggle.isOn = true;
-        return toggle;
     }
 
     private static TMP_Dropdown CreateQualityDropdown(Transform window, float y)
@@ -780,47 +958,45 @@ public static class LeaplineSceneBuilder
         go.name = "QualityDropdown";
         Parent(go, window);
         var rt = (RectTransform)go.transform;
-        SetRect(rt, TopRight, TopRight, TopRight, new Vector2(-70f, y), new Vector2(430f, 90f));
+        SetRect(rt, TopRight, TopRight, TopRight, new Vector2(-84f, y - 2f), new Vector2(420f, 94f));
 
-        // Menu stiline uydur: koyu panel + mint cerceve, beyaz yazi, mint ok.
+        // UI paketi: koyu buton zemini, krem yazi, altin ok.
         var background = go.GetComponent<Image>();
-        background.sprite = buttonSprite;
+        background.sprite = Kit.ButtonDark;
         background.type = Image.Type.Sliced;
-        background.pixelsPerUnitMultiplier = 2f;
-        background.color = Night;
-        var outline = go.AddComponent<Outline>();
-        outline.effectColor = Mint;
-        outline.effectDistance = new Vector2(2f, -2f);
+        background.pixelsPerUnitMultiplier = 1.6f;
+        background.color = Color.white;
 
         var dropdown = go.GetComponent<TMP_Dropdown>();
-        StyleDropdownText(dropdown.captionText, 40f);
-        dropdown.captionText.rectTransform.offsetMin = new Vector2(28f, 0f);
+        StyleDropdownText(dropdown.captionText, 42f);
+        dropdown.captionText.rectTransform.offsetMin = new Vector2(30f, 8f);
         dropdown.captionText.rectTransform.offsetMax = new Vector2(-70f, 0f);
-        StyleDropdownText(dropdown.itemText, 38f);
+        StyleDropdownText(dropdown.itemText, 40f);
 
         var arrow = (RectTransform)go.transform.Find("Arrow");
-        arrow.sizeDelta = new Vector2(44f, 44f);
-        arrow.anchoredPosition = new Vector2(-36f, 0f);
-        arrow.GetComponent<Image>().color = Mint;
+        arrow.sizeDelta = new Vector2(46f, 46f);
+        arrow.anchoredPosition = new Vector2(-38f, 4f);
+        arrow.GetComponent<Image>().color = Kit.Gold;
 
-        dropdown.template.sizeDelta = new Vector2(0f, 330f);
+        dropdown.template.sizeDelta = new Vector2(0f, 340f);
         var templateImage = dropdown.template.GetComponent<Image>();
-        templateImage.sprite = panelSprite;
+        templateImage.sprite = Kit.Inset;
         templateImage.type = Image.Type.Sliced;
-        templateImage.color = Panel;
+        templateImage.pixelsPerUnitMultiplier = 1.3f;
+        templateImage.color = Color.white;
 
         var content = (RectTransform)dropdown.template.Find("Viewport/Content");
-        content.sizeDelta = new Vector2(0f, 80f);
+        content.sizeDelta = new Vector2(0f, 84f);
         var item = (RectTransform)content.Find("Item");
-        item.sizeDelta = new Vector2(0f, 80f);
+        item.sizeDelta = new Vector2(0f, 84f);
         item.Find("Item Background").GetComponent<Image>().color = Color.white; // renk Toggle.colors ile verilir
-        item.Find("Item Checkmark").GetComponent<Image>().color = Mint;
+        item.Find("Item Checkmark").GetComponent<Image>().color = Kit.Gold;
         var itemToggle = item.GetComponent<Toggle>();
         var itemColors = itemToggle.colors;
-        itemColors.normalColor = Panel;
-        itemColors.highlightedColor = new Color(Mint.r, Mint.g, Mint.b, 0.35f);
-        itemColors.selectedColor = new Color(Mint.r, Mint.g, Mint.b, 0.25f);
-        itemColors.pressedColor = Mint;
+        itemColors.normalColor = new Color(1f, 1f, 1f, 0f);
+        itemColors.highlightedColor = new Color(Kit.Violet.r, Kit.Violet.g, Kit.Violet.b, 0.45f);
+        itemColors.selectedColor = new Color(Kit.Violet.r, Kit.Violet.g, Kit.Violet.b, 0.3f);
+        itemColors.pressedColor = Kit.Violet;
         itemToggle.colors = itemColors;
         return dropdown;
     }
@@ -872,28 +1048,42 @@ public static class LeaplineSceneBuilder
         fitter.aspectRatio = backgroundSprite != null ? backgroundSprite.rect.width / backgroundSprite.rect.height : 9f / 16f;
     }
 
-    // 3 neon serit: ince cizgi + arkasinda yumusak glow. topOffset = ekranin ustunden baslangic.
-    private static Image[] CreateLanes(Transform canvas, float topOffset)
+    // Gitar: ortada dikey sap (RawImage, dokusu asagi akar) ve ekranin altinda govde.
+    // GuitarNeck secili gitari uygular; sahnede ilk gitar (MIDNIGHT) gorunur.
+    private static GuitarNeck CreateGuitarNeck(Transform parent, float idleSpeed)
     {
-        var lanes = CreateRect("Lanes", canvas);
-        lanes.anchorMin = Vector2.zero;
-        lanes.anchorMax = Vector2.one;
-        lanes.offsetMin = Vector2.zero;
-        lanes.offsetMax = new Vector2(0f, -topOffset);
+        var library = AssetDatabase.LoadAssetAtPath<GuitarLibrary>(LeaplineGuitarArt.LibraryPath);
+        GuitarDesign design = library != null ? library.Get(0) : null;
 
-        var lines = new Image[3];
-        for (int i = 0; i < 3; i++)
-        {
-            float x = (i - 1) * LaneSpacing;
-            var glow = CreateRect($"Lane{i + 1}Glow", lanes);
-            SetStripe(glow, x, 70f);
-            AddImage(glow, glowSprite, new Color(Mint.r, Mint.g, Mint.b, 0.10f)).type = Image.Type.Simple;
+        var root = CreateRect("Guitar", parent);
+        Stretch(root, 0f);
 
-            var line = CreateRect($"Lane{i + 1}", lanes);
-            SetStripe(line, x, 6f);
-            lines[i] = AddImage(line, barFillSprite, new Color(Mint.r, Mint.g, Mint.b, 0.35f));
-        }
-        return lines;
+        var neckRect = CreateRect("Neck", root);
+        SetStripe(neckRect, 0f, LeaplineGuitarArt.NeckWidth);
+        var neckImage = neckRect.gameObject.AddComponent<RawImage>();
+        neckImage.raycastTarget = false;
+        if (design != null) neckImage.texture = design.neckTexture;
+        neckImage.uvRect = new Rect(0f, 0f, 1f, 1920f / LeaplineGuitarArt.NeckPeriod);
+
+        var bodyRect = CreateRect("Body", root);
+        SetRect(bodyRect, BottomCenter, BottomCenter, BottomCenter, Vector2.zero, new Vector2(1080f, LeaplineGuitarArt.BodyHeight));
+        var bodyImage = AddImage(bodyRect, design != null ? design.bodySprite : null, Color.white);
+
+        var neck = root.gameObject.AddComponent<GuitarNeck>();
+        var so = new SerializedObject(neck);
+        so.FindProperty("neck").objectReferenceValue = neckImage;
+        so.FindProperty("body").objectReferenceValue = bodyImage;
+        so.FindProperty("idleSpeed").floatValue = idleSpeed;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        return neck;
+    }
+
+    // Ustten asagi saydamlasan koyu golge: baslik, skor ve HUD gitarin ustunde rahat okunur.
+    private static void CreateTopShade(Transform parent, float height)
+    {
+        var shade = CreateRect("TopShade", parent);
+        SetRect(shade, new Vector2(0f, 1f), new Vector2(1f, 1f), TopCenter, Vector2.zero, new Vector2(0f, height));
+        AddImage(shade, LeaplineGuitarArt.ShadeSprite, new Color(Night.r, Night.g, Night.b, 0.88f));
     }
 
     private static void SetStripe(RectTransform rt, float x, float width)
@@ -913,12 +1103,12 @@ public static class LeaplineSceneBuilder
         SetRect(orb, TopCenter, TopCenter, Center, new Vector2(0f, yFromTop), new Vector2(76f, 76f));
         var glow = CreateRect("OrbGlow", orb);
         SetRect(glow, Center, Center, Center, Vector2.zero, new Vector2(300f, 300f));
-        var glowImage = AddImage(glow, glowSprite, new Color(Mint.r, Mint.g, Mint.b, 0.6f));
+        var glowImage = AddImage(glow, glowSprite, new Color(Mint.r, Mint.g, Mint.b, 0.4f));
         glow.gameObject.AddComponent<TitleBreathe>();
         var core = CreateRect("OrbCore", orb);
         Stretch(core, 0f);
         var coreImage = AddImage(core, circleSprite, Mint);
-        AddSkinView(orb.gameObject, coreImage, glowImage, 0.6f, -1);
+        AddSkinView(orb.gameObject, coreImage, glowImage, 0.4f, -1);
 
         var hit = CreateRect("OrbHitArea", orb);
         SetRect(hit, Center, Center, Center, Vector2.zero, new Vector2(280f, 280f));
@@ -940,150 +1130,130 @@ public static class LeaplineSceneBuilder
         return view;
     }
 
-    // Kivilcim sayaci: koyu kutu, altin cerceve, solda dondurulmus kare (kivilcim ikonu), sagda sayi.
-    // Oyun ici HUD, menudeki kasa ve magazadaki kasa ayni gorunur.
+    // Kivilcim sayaci: oyun ici HUD ve menudeki kasa ayni gorunur (koyu hap, mucevher ikonu, altin sayi).
     private static RectTransform CreateSparkPill(string name, Transform parent, float fontSize, out TextMeshProUGUI text, out Image background)
     {
-        var pill = CreateRect(name, parent);
-        background = AddImage(pill, panelSprite, Panel);
-        background.type = Image.Type.Sliced;
-        var outline = pill.gameObject.AddComponent<Outline>();
-        outline.effectColor = Spark;
-        outline.effectDistance = new Vector2(2f, -2f);
-
-        var icon = CreateRect(name + "Icon", pill);
-        SetRect(icon, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Center, new Vector2(56f, 0f), new Vector2(30f, 30f));
-        icon.localEulerAngles = new Vector3(0f, 0f, 45f);
-        AddImage(icon, barFillSprite, Spark);
-
-        text = CreateText(name + "Text", "0", pill, fontSize, FontStyles.Bold, Spark);
-        text.alignment = TextAlignmentOptions.MidlineLeft;
-        Stretch(text.rectTransform, 0f);
-        text.rectTransform.offsetMin = new Vector2(98f, 0f);
+        var pill = CreateWalletPill(name, parent, fontSize, out text);
+        background = pill.GetComponent<Image>();
         return pill;
     }
 
-    // Oyundaki seritler: bir cizgi + glow sablonu. LaneField oyun sirasinda bunlardan 1-6 serit uretir.
-    private static LaneField CreateLaneField(Transform canvas)
+    // Teller: tek bir GuitarString sablonu. LaneField bundan 1-6 tel uretir (kalinlik, renk, sarim tele gore).
+    // buildOnStart > 0 ise sahne acilinca o kadar tel kurulur (menude 3).
+    private static LaneField CreateLaneField(Transform parent, int buildOnStart)
     {
-        var root = CreateRect("Lanes", canvas);
+        var root = CreateRect("Strings", parent);
         Stretch(root, 0f);
-        var glow = CreateRect("LaneGlowTemplate", root);
-        SetStripe(glow, 0f, 70f);
-        var glowImage = AddImage(glow, glowSprite, new Color(Mint.r, Mint.g, Mint.b, 0.10f));
-        var line = CreateRect("LaneLineTemplate", root);
-        SetStripe(line, 0f, 6f);
-        var lineImage = AddImage(line, barFillSprite, new Color(Mint.r, Mint.g, Mint.b, 0.35f));
+        var template = CreateRect("StringTemplate", root);
+        SetStripe(template, 0f, 40f);
+        // Kendi Graphic sinifimiz CanvasRenderer'i kendiliginden eklemiyor: o olmadan hicbir sey cizilmez.
+        template.gameObject.AddComponent<CanvasRenderer>();
+        var view = template.gameObject.AddComponent<GuitarString>();
+        view.raycastTarget = false;
+        var viewSo = new SerializedObject(view);
+        viewSo.FindProperty("texture").objectReferenceValue = LeaplineGuitarArt.PlainTexture;
+        viewSo.ApplyModifiedPropertiesWithoutUndo();
 
         var field = root.gameObject.AddComponent<LaneField>();
         var so = new SerializedObject(field);
-        so.FindProperty("lineTemplate").objectReferenceValue = lineImage;
-        so.FindProperty("glowTemplate").objectReferenceValue = glowImage;
+        so.FindProperty("stringTemplate").objectReferenceValue = view;
+        so.FindProperty("woundTexture").objectReferenceValue = LeaplineGuitarArt.WoundTexture;
+        so.FindProperty("plainTexture").objectReferenceValue = LeaplineGuitarArt.PlainTexture;
+        so.FindProperty("buildOnStart").intValue = buildOnStart;
         so.ApplyModifiedPropertiesWithoutUndo();
         return field;
     }
 
-    // Magaza paneli: kasa, kisa aciklama, 2x3 top karti ve Back. ShopMenu scripti manager objesine eklenir.
-    private static ShopMenu CreateShopPanel(Transform canvas, GameObject manager, TextMeshProUGUI menuWalletText, SkinView menuOrb, out Button backButton, out Button[] cardButtons)
+    private class ShopButtons
     {
-        var panel = CreatePanel(canvas, "ShopPanel", new Vector2(0.05f, 0.11f), new Vector2(0.95f, 0.89f), out RectTransform window);
-
-        var title = CreateText("ShopTitleText", "SHOP", window, 64f, FontStyles.Bold, Mint);
-        title.characterSpacing = 8f;
-        SetRect(title.rectTransform, TopCenter, TopCenter, TopCenter, new Vector2(0f, -40f), new Vector2(700f, 100f));
-
-        var wallet = CreateSparkPill("ShopWalletPill", window, 44f, out TextMeshProUGUI walletText, out _);
-        SetRect(wallet, TopCenter, TopCenter, TopCenter, new Vector2(0f, -150f), new Vector2(250f, 84f));
-
-        var info = CreateText("ShopInfoText", "COLLECT SPARKS IN RUNS TO UNLOCK NEW ORBS", window, 28f, FontStyles.Bold, new Color(Soft.r, Soft.g, Soft.b, 0.6f));
-        SetRect(info.rectTransform, TopCenter, TopCenter, TopCenter, new Vector2(0f, -250f), new Vector2(900f, 50f));
-
-        var library = AssetDatabase.LoadAssetAtPath<SkinLibrary>(SkinLibraryPath);
-        int count = library != null ? library.Count : 0;
-        var cards = new ShopCard[count];
-        cardButtons = new Button[count];
-        for (int i = 0; i < count; i++)
-        {
-            var position = new Vector2(i % 2 == 0 ? -222f : 222f, -320f - (i / 2) * 312f);
-            cards[i] = CreateShopCard(window, i, position, out cardButtons[i]);
-        }
-
-        backButton = CreateButton("ShopBackButton", "BACK", window, false);
-        SetRect((RectTransform)backButton.transform, BottomCenter, BottomCenter, BottomCenter, new Vector2(0f, 50f), new Vector2(440f, 140f));
-
-        var shop = manager.AddComponent<ShopMenu>();
-        var so = new SerializedObject(shop);
-        so.FindProperty("panel").objectReferenceValue = panel;
-        var cardsProp = so.FindProperty("cards");
-        cardsProp.arraySize = count;
-        for (int i = 0; i < count; i++) cardsProp.GetArrayElementAtIndex(i).objectReferenceValue = cards[i];
-        so.FindProperty("walletText").objectReferenceValue = walletText;
-        so.FindProperty("walletPill").objectReferenceValue = wallet;
-        so.FindProperty("menuWalletText").objectReferenceValue = menuWalletText;
-        so.FindProperty("menuOrb").objectReferenceValue = menuOrb;
-        so.FindProperty("sparkColor").colorValue = Spark;
-        so.FindProperty("denyColor").colorValue = Pink;
-        so.ApplyModifiedPropertiesWithoutUndo();
-
-        panel.gameObject.SetActive(false);
-        return shop;
+        public Button[] Orbs;
+        public Button[] Guitars;
+        public Button[] Tabs;
+        public Button Refill;
+        public Button Unlimited;
     }
 
-    // Tek kart: kok obje (sallanir) > Body (buton, punch) > onizleme topu, isim, durum/fiyat.
-    private static ShopCard CreateShopCard(Transform window, int index, Vector2 position, out Button button)
+    // Top karti: suzulen top onizlemesi (SkinView).
+    private static ShopCard CreateOrbCard(Transform page, int index, Vector2 position, out Button button)
     {
-        var slot = CreateRect($"ShopCard{index + 1}", window);
-        SetRect(slot, TopCenter, TopCenter, TopCenter, position, new Vector2(410f, 290f));
+        var card = CreateShopCard(page, $"OrbCard{index + 1}", position, out button, out RectTransform body);
+        var preview = CreateRect("Preview", body);
+        SetRect(preview, TopCenter, TopCenter, Center, new Vector2(0f, -92f), new Vector2(84f, 84f));
+        var glow = CreateRect("PreviewGlow", preview);
+        SetRect(glow, Center, Center, Center, Vector2.zero, new Vector2(230f, 230f));
+        var glowImage = AddImage(glow, glowSprite, new Color(Mint.r, Mint.g, Mint.b, 0.35f));
+        var core = CreateRect("PreviewCore", preview);
+        Stretch(core, 0f);
+        var coreImage = AddImage(core, circleSprite, Mint);
+        var view = AddSkinView(preview.gameObject, coreImage, glowImage, 0.35f, index);
 
-        var body = CreateRect("Body", slot);
+        var so = new SerializedObject(card);
+        so.FindProperty("previewRoot").objectReferenceValue = preview;
+        so.FindProperty("orbPreview").objectReferenceValue = view;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        return card;
+    }
+
+    // Gitar karti: yatay mini gitar resmi.
+    private static ShopCard CreateGuitarCard(Transform page, int index, GuitarDesign design, Vector2 position, out Button button)
+    {
+        var card = CreateShopCard(page, $"GuitarCard{index + 1}", position, out button, out RectTransform body);
+        var preview = CreateRect("Preview", body);
+        SetRect(preview, TopCenter, TopCenter, Center, new Vector2(0f, -88f), new Vector2(288f, 144f));
+        var image = AddImage(preview, design != null ? design.previewSprite : null, Color.white);
+        image.preserveAspect = true;
+
+        var so = new SerializedObject(card);
+        so.FindProperty("previewRoot").objectReferenceValue = preview;
+        so.FindProperty("guitarPreview").objectReferenceValue = image;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        return card;
+    }
+
+    // Kart iskeleti: kok obje (sallanir) > Body (buton, punch) > isim, durum/fiyat. Onizlemeyi cagiran ekler.
+    private static ShopCard CreateShopCard(Transform page, string name, Vector2 position, out Button button, out RectTransform body)
+    {
+        var slot = CreateRect(name, page);
+        SetRect(slot, TopCenter, TopCenter, TopCenter, position, new Vector2(410f, 280f));
+
+        body = CreateRect("Body", slot);
         Stretch(body, 0f);
         var background = body.gameObject.AddComponent<Image>();
-        background.sprite = panelSprite;
+        background.sprite = Kit.Tile;
         background.type = Image.Type.Sliced;
-        background.color = Night;
+        // Secili kartin cevresi yesil yanar (ShopCard rengini ayarlar).
         var outline = body.gameObject.AddComponent<Outline>();
-        outline.effectColor = new Color(Mint.r, Mint.g, Mint.b, 0.25f);
+        outline.effectColor = new Color(1f, 1f, 1f, 0f);
         outline.effectDistance = new Vector2(3f, -3f);
         button = body.gameObject.AddComponent<Button>();
         var colors = button.colors;
         colors.normalColor = Color.white;
-        colors.highlightedColor = new Color(0.92f, 0.92f, 0.92f);
-        colors.pressedColor = new Color(0.75f, 0.75f, 0.75f);
+        colors.highlightedColor = new Color(0.95f, 0.95f, 0.95f);
+        colors.pressedColor = new Color(0.8f, 0.8f, 0.8f);
         colors.selectedColor = Color.white;
         button.colors = colors;
         body.gameObject.AddComponent<ButtonPunch>();
 
-        var preview = CreateRect("Preview", body);
-        SetRect(preview, TopCenter, TopCenter, Center, new Vector2(0f, -98f), new Vector2(84f, 84f));
-        var glow = CreateRect("PreviewGlow", preview);
-        SetRect(glow, Center, Center, Center, Vector2.zero, new Vector2(230f, 230f));
-        var glowImage = AddImage(glow, glowSprite, new Color(Mint.r, Mint.g, Mint.b, 0.5f));
-        var core = CreateRect("PreviewCore", preview);
-        Stretch(core, 0f);
-        var coreImage = AddImage(core, circleSprite, Mint);
-        var view = AddSkinView(preview.gameObject, coreImage, glowImage, 0.5f, index);
-
-        var nameText = CreateText("NameText", "ORB", body, 40f, FontStyles.Bold, Soft);
-        nameText.characterSpacing = 4f;
-        SetRect(nameText.rectTransform, TopCenter, TopCenter, Center, new Vector2(0f, -186f), new Vector2(380f, 56f));
-        var status = CreateText("StatusText", "SELECT", body, 36f, FontStyles.Bold, Soft);
-        SetRect(status.rectTransform, TopCenter, TopCenter, Center, new Vector2(0f, -244f), new Vector2(300f, 50f));
+        var nameText = CreateText("NameText", "ITEM", body, 42f, FontStyles.Normal, Kit.Cream);
+        nameText.fontSharedMaterial = Kit.FontOutline;
+        SetRect(nameText.rectTransform, TopCenter, TopCenter, Center, new Vector2(0f, -186f), new Vector2(380f, 58f));
+        var status = CreateText("StatusText", "SELECT", body, 38f, FontStyles.Normal, Kit.Cream);
+        status.fontSharedMaterial = Kit.FontOutline;
+        SetRect(status.rectTransform, TopCenter, TopCenter, Center, new Vector2(0f, -238f), new Vector2(300f, 52f));
         var icon = CreateRect("PriceIcon", body);
-        SetRect(icon, TopCenter, TopCenter, Center, new Vector2(-48f, -244f), new Vector2(26f, 26f));
-        icon.localEulerAngles = new Vector3(0f, 0f, 45f);
-        AddImage(icon, barFillSprite, Spark);
+        SetRect(icon, TopCenter, TopCenter, Center, new Vector2(-54f, -238f), new Vector2(46f, 46f));
+        AddImage(icon, Kit.IconGem, Color.white);
 
         var card = slot.gameObject.AddComponent<ShopCard>();
         var so = new SerializedObject(card);
-        so.FindProperty("preview").objectReferenceValue = view;
         so.FindProperty("nameText").objectReferenceValue = nameText;
         so.FindProperty("statusText").objectReferenceValue = status;
         so.FindProperty("priceIcon").objectReferenceValue = icon.gameObject;
         so.FindProperty("outline").objectReferenceValue = outline;
-        so.FindProperty("equippedColor").colorValue = Mint;
-        so.FindProperty("selectColor").colorValue = Soft;
-        so.FindProperty("priceColor").colorValue = Spark;
-        so.FindProperty("lockedColor").colorValue = new Color(Spark.r, Spark.g, Spark.b, 0.4f);
+        so.FindProperty("equippedColor").colorValue = Kit.Hex("#A2EC5E");
+        so.FindProperty("selectColor").colorValue = Kit.Cream;
+        so.FindProperty("priceColor").colorValue = Kit.Gold;
+        so.FindProperty("lockedColor").colorValue = new Color(Kit.Gold.r, Kit.Gold.g, Kit.Gold.b, 0.45f);
         so.ApplyModifiedPropertiesWithoutUndo();
         return card;
     }
@@ -1097,74 +1267,53 @@ public static class LeaplineSceneBuilder
         return image;
     }
 
-    // TMP glow malzemesi: font materyalinin kopyasi + mint Glow. BuildAll basina bir kez uretilir.
-    private static Material titleGlow;
-
-    private static Material TitleGlowMaterial(TextMeshProUGUI tmp)
-    {
-        if (titleGlow != null) return titleGlow;
-        AssetDatabase.DeleteAsset(TitleGlowMaterialPath);
-        var material = new Material(tmp.fontSharedMaterial) { name = "TitleGlow" };
-        material.EnableKeyword("GLOW_ON");
-        material.SetColor("_GlowColor", new Color(Mint.r, Mint.g, Mint.b, 0.75f));
-        material.SetFloat("_GlowOffset", 0f);
-        material.SetFloat("_GlowInner", 0.1f);
-        material.SetFloat("_GlowOuter", 0.55f);
-        material.SetFloat("_GlowPower", 0.6f);
-        AssetDatabase.CreateAsset(material, TitleGlowMaterialPath);
-        titleGlow = material;
-        return material;
-    }
-
-    private static Button CreateButton(string name, string label, Transform parent, bool primary)
+    // UI paketi butonu: renkli 9-slice buton (yesil, altin, mavi, kirmizi, mor, koyu) + kalin konturlu krem yazi.
+    private static Button CreateButton(string name, string label, Transform parent, Sprite style, float fontSize = 56f)
     {
         var rt = CreateRect(name, parent);
         var image = rt.gameObject.AddComponent<Image>();
-        image.sprite = buttonSprite;
+        image.sprite = style;
         image.type = Image.Type.Sliced;
-        image.color = primary ? Mint : Panel;
-        if (!primary)
-        {
-            var outline = rt.gameObject.AddComponent<Outline>();
-            outline.effectColor = Mint;
-            outline.effectDistance = new Vector2(3f, -3f);
-        }
 
         var button = rt.gameObject.AddComponent<Button>();
         var colors = button.colors;
         colors.normalColor = Color.white;
-        colors.highlightedColor = new Color(0.92f, 0.92f, 0.92f);
-        colors.pressedColor = new Color(0.75f, 0.75f, 0.75f);
+        colors.highlightedColor = new Color(0.95f, 0.95f, 0.95f);
+        colors.pressedColor = new Color(0.8f, 0.8f, 0.8f);
         colors.selectedColor = Color.white;
         button.colors = colors;
         rt.gameObject.AddComponent<ButtonPunch>();
 
-        var text = CreateText(name.Replace("Button", "Label"), label, rt, 56f, FontStyles.Bold, primary ? Night : Soft);
+        var text = CreateText(name.Replace("Button", "Label"), label, rt, fontSize, FontStyles.Normal, Kit.Cream);
+        text.fontSharedMaterial = Kit.FontOutline;
+        AutoSize(text, Mathf.Min(26f, fontSize));
         Stretch(text.rectTransform, 0f);
-        text.characterSpacing = 4f;
+        // Butonun yuzu alttaki dudagin ustunde: yazi yuzun ortasinda dursun.
+        text.rectTransform.offsetMin = new Vector2(26f, 14f);
+        text.rectTransform.offsetMax = new Vector2(-26f, -6f);
         return button;
     }
 
-    private static void StackInGroup(Button button, int index)
-    {
-        var rt = (RectTransform)button.transform;
-        rt.anchorMin = new Vector2(0f, 1f);
-        rt.anchorMax = new Vector2(1f, 1f);
-        rt.pivot = new Vector2(0.5f, 1f);
-        rt.anchoredPosition = new Vector2(0f, -index * 165f);
-        rt.sizeDelta = new Vector2(0f, 140f);
-    }
-
+    // Tum yazilar UI paketinin yazi tipiyle (Lilita One, yumusak ince kontur). Kalin kontur isteyen
+    // basliklar ve butonlar fontSharedMaterial = Kit.FontOutline yapar.
     private static TextMeshProUGUI CreateText(string name, string text, Transform parent, float size, FontStyles style, Color color)
     {
         var rt = CreateRect(name, parent);
         var tmp = rt.gameObject.AddComponent<TextMeshProUGUI>();
+        if (Kit.Font != null)
+        {
+            tmp.font = Kit.Font;
+            tmp.fontSharedMaterial = Kit.FontSoft;
+            style &= ~FontStyles.Bold; // yazi tipi zaten kalin; sahte bold harfleri birbirine yapistirir
+        }
         tmp.text = text;
         tmp.fontSize = size;
         tmp.fontStyle = style;
         tmp.alignment = TextAlignmentOptions.Center;
         tmp.color = color;
         tmp.raycastTarget = false;
+        // Ingilizce yazi Strings.txt'te varsa secili dile cevrilir.
+        if (Loc.Has(text)) rt.gameObject.AddComponent<LocText>().SetKey(text);
         return tmp;
     }
 
@@ -1217,7 +1366,7 @@ public static class LeaplineSceneBuilder
         library.skins = new[]
         {
             new SkinData { name = "NEON", price = 0, sprite = circleSprite, color = Mint },
-            new SkinData { name = "SKY", price = 40, sprite = circleSprite, color = Hex("#4FB3FF") },
+            new SkinData { name = "SKY", price = 40, sprite = circleSprite, color = Hex("#58F6E1") },
             new SkinData { name = "FROST", price = 80, sprite = squareSprite, color = Hex("#BFF6FF"), spin = 40f },
             new SkinData { name = "EMBER", price = 150, sprite = diamondSprite, color = Hex("#FF8A3D") },
             new SkinData { name = "NOVA", price = 250, sprite = hexSprite, color = Violet, spin = 45f },
@@ -1376,8 +1525,8 @@ public static class LeaplineSceneBuilder
     {
         const int size = 512;
         var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
-        Color top = new Color(0.16f, 0.18f, 0.36f);
-        Color bottom = new Color(0.02f, 0.02f, 0.07f);
+        Color top = new Color(0.42f, 0.17f, 0.1f);
+        Color bottom = new Color(0.1f, 0.04f, 0.02f);
         for (int y = 0; y < size; y++)
         {
             float t = y / (size - 1f);
@@ -1411,6 +1560,8 @@ public static class LeaplineSceneBuilder
             new EditorBuildSettingsScene(MainMenuPath, true),
         };
         if (File.Exists(GamePath)) scenes.Add(new EditorBuildSettingsScene(GamePath, true));
+        if (File.Exists(PuzzlePath)) scenes.Add(new EditorBuildSettingsScene(PuzzlePath, true));
+        if (File.Exists(StageShowPath)) scenes.Add(new EditorBuildSettingsScene(StageShowPath, true));
         EditorBuildSettings.scenes = scenes.ToArray();
     }
 
@@ -1444,6 +1595,7 @@ public static class LeaplineSceneBuilder
     private static readonly Vector2 TopRight = new Vector2(1f, 1f);
     private static readonly Vector2 BottomCenter = new Vector2(0.5f, 0f);
     private static readonly Vector2 BottomRight = new Vector2(1f, 0f);
+    private static readonly Vector2 BottomLeft = new Vector2(0f, 0f);
 
     private static RectTransform CreateRect(string name, Transform parent)
     {

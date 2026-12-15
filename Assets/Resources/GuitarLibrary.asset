@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cefa08f9e753e3d4e96ad53e71e5b609, type: 3}
+  m_Name: GuitarLibrary
+  m_EditorClassIdentifier: Assembly-CSharp::GuitarLibrary
+  guitars:
+  - name: MIDNIGHT
+    price: 0
+    body: 1
+    neckTexture: {fileID: 2800000, guid: 046cb732a6b0c844dbb467e7298580ed, type: 3}
+    bodySprite: {fileID: 21300000, guid: e48209072ab00e74f8e5ad04fc29a73f, type: 3}
+    previewSprite: {fileID: 21300000, guid: d0c5d88e2017fd64980a79267b41cb0f, type: 3}
+    woundString: {r: 0.7058824, g: 0.73333335, b: 0.7882353, a: 1}
+    plainString: {r: 0.8862745, g: 0.90588236, b: 0.9372549, a: 1}
+  - name: CAMPFIRE
+    price: 60
+    body: 0
+    neckTexture: {fileID: 2800000, guid: 37e48cd7258b34e439d32c4f46299f5d, type: 3}
+    bodySprite: {fileID: 21300000, guid: 89817f997a90bb54a8da86c616255c54, type: 3}
+    previewSprite: {fileID: 21300000, guid: df95c28eb2e076e4e82e588969ca2115, type: 3}
+    woundString: {r: 0.8509804, g: 0.6509804, b: 0.42352942, a: 1}
+    plainString: {r: 0.9254902, g: 0.9019608, b: 0.85490197, a: 1}
+  - name: SUNBURST
+    price: 120
+    body: 0
+    neckTexture: {fileID: 2800000, guid: 109ccc6a385018d4f8ef887fa53e061f, type: 3}
+    bodySprite: {fileID: 21300000, guid: c055143828540cf49a045464a46bb031, type: 3}
+    previewSprite: {fileID: 21300000, guid: 5bb4977bdf2831c4ba24214b6818a533, type: 3}
+    woundString: {r: 0.8509804, g: 0.6509804, b: 0.42352942, a: 1}
+    plainString: {r: 0.9254902, g: 0.9019608, b: 0.85490197, a: 1}
+  - name: CHERRY
+    price: 200
+    body: 1
+    neckTexture: {fileID: 2800000, guid: bb1e5271c4da59f488b995f0a0c08892, type: 3}
+    bodySprite: {fileID: 21300000, guid: f37052609662a034d98ddfe97b990b03, type: 3}
+    previewSprite: {fileID: 21300000, guid: 90f27825102c8b94a9322eb4229727b9, type: 3}
+    woundString: {r: 0.7058824, g: 0.73333335, b: 0.7882353, a: 1}
+    plainString: {r: 0.8862745, g: 0.90588236, b: 0.9372549, a: 1}
+  - name: ARCTIC
+    price: 300
+    body: 1
+    neckTexture: {fileID: 2800000, guid: 56c7d92b4014a904f86549edacfc5427, type: 3}
+    bodySprite: {fileID: 21300000, guid: 068b6ab464536d744896732321d02083, type: 3}
+    previewSprite: {fileID: 21300000, guid: 1daaa1231ebe3eb40a60a2fb42fffa76, type: 3}
+    woundString: {r: 0.7058824, g: 0.73333335, b: 0.7882353, a: 1}
+    plainString: {r: 0.8862745, g: 0.90588236, b: 0.9372549, a: 1}
+  - name: LATTE
+    price: 450
+    body: 1
+    neckTexture: {fileID: 2800000, guid: b820d9d646353eb40b561213b76f9c12, type: 3}
+    bodySprite: {fileID: 21300000, guid: 6b56e51e4035cf34bab70e078dba2daa, type: 3}
+    previewSprite: {fileID: 21300000, guid: 5fcaa3378448490448f59580f70f87e6, type: 3}
+    woundString: {r: 0.84705883, g: 0.7058824, b: 0.47843137, a: 1}
+    plainString: {r: 0.9372549, g: 0.9019608, b: 0.8392157, a: 1}
+  neckPeriod: 1600

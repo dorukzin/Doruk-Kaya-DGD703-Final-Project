@@ -3,12 +3,16 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Magazadaki tek bir top karti: onizleme, isim ve durum (fiyat / SELECT / EQUIPPED).
+// Magazadaki tek bir kart: onizleme (top ya da gitar), isim ve durum (fiyat / SELECT / EQUIPPED).
 // Kartin kendisi (kok obje) sallanir; tiklanan govde (Body) ise ButtonPunch ile punch yapar,
 // boylece iki animasyon birbirini bozmaz.
 public class ShopCard : MonoBehaviour
 {
-    [SerializeField] private SkinView preview;
+    [SerializeField] private RectTransform previewRoot;
+    [Tooltip("Top kartlarinda: secili topu boyar.")]
+    [SerializeField] private SkinView orbPreview;
+    [Tooltip("Gitar kartlarinda: kucuk gitar resmi.")]
+    [SerializeField] private Image guitarPreview;
     [SerializeField] private TextMeshProUGUI nameText;
     [SerializeField] private TextMeshProUGUI statusText;
     [SerializeField] private GameObject priceIcon;
@@ -18,9 +22,9 @@ public class ShopCard : MonoBehaviour
     [SerializeField] private Color priceColor = new Color(1f, 0.82f, 0.25f);
     [SerializeField] private Color lockedColor = new Color(1f, 0.82f, 0.25f, 0.4f);
 
-    public RectTransform PreviewRect => (RectTransform)preview.transform;
+    public RectTransform PreviewRect => previewRoot;
 
-    // Juice: onizleme topu kartin icinde hafifce suzulur.
+    // Juice: onizleme kartin icinde hafifce suzulur.
     private void Start()
     {
         RectTransform rect = PreviewRect;
@@ -33,11 +37,22 @@ public class ShopCard : MonoBehaviour
             .SetLink(gameObject);
     }
 
-    public void Show(SkinData skin, int index, bool owned, bool selected, bool affordable)
+    public void ShowOrb(int index, SkinData skin, bool owned, bool selected, bool affordable)
+    {
+        if (orbPreview != null) orbPreview.Apply(index);
+        Show(skin.name, skin.price, owned, selected, affordable);
+    }
+
+    public void ShowGuitar(GuitarDesign design, bool owned, bool selected, bool affordable)
+    {
+        if (guitarPreview != null) guitarPreview.sprite = design.previewSprite;
+        Show(design.name, design.price, owned, selected, affordable);
+    }
+
+    private void Show(string title, int price, bool owned, bool selected, bool affordable)
     {
         DOTween.Kill(statusText);
-        preview.Apply(index);
-        nameText.text = skin.name;
+        nameText.text = title;
         priceIcon.SetActive(!owned);
 
         RectTransform statusRect = statusText.rectTransform;
@@ -46,7 +61,7 @@ public class ShopCard : MonoBehaviour
         Color dim = new Color(equippedColor.r, equippedColor.g, equippedColor.b, 0.25f);
         if (selected)
         {
-            statusText.text = "EQUIPPED";
+            statusText.text = Loc.T("EQUIPPED");
             statusText.color = equippedColor;
             outline.effectColor = equippedColor;
             outline.effectDistance = new Vector2(4f, -4f);
@@ -57,20 +72,20 @@ public class ShopCard : MonoBehaviour
         outline.effectDistance = new Vector2(3f, -3f);
         if (owned)
         {
-            statusText.text = "SELECT";
+            statusText.text = Loc.T("SELECT");
             statusText.color = selectColor;
         }
         else
         {
-            statusText.text = skin.price.ToString();
+            statusText.text = price.ToString();
             statusText.color = affordable ? priceColor : lockedColor;
         }
     }
 
-    // Juice: satin alinca / secilince onizleme topu buyuyup geri gelir.
+    // Juice: satin alinca / secilince onizleme buyuyup geri gelir.
     public void Celebrate(bool bought)
     {
-        Transform t = preview.transform;
+        Transform t = previewRoot;
         t.DOKill(true);
         t.localScale = Vector3.one;
         t.DOPunchScale(Vector3.one * (bought ? 0.6f : 0.3f), 0.45f, 8, 0.7f).SetUpdate(true).SetLink(gameObject);

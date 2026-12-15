@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // Oyun ici HUD: skor (ortada), bu oyunda toplanan kivilcim (sol ustte, magaza parasi),
-// sure, 3 kalp, kombo carpani ve miknatis suresi.
+// sure, kalpler (bolume gore 1-3), kombo carpani, miknatis suresi ve REGULAR'da bolum hedefi cubugu.
 public class GameHud : MonoBehaviour
 {
     [SerializeField] private CanvasGroup group;
@@ -16,11 +16,20 @@ public class GameHud : MonoBehaviour
     [SerializeField] private Image[] hearts;
     [SerializeField] private TextMeshProUGUI comboText;
     [SerializeField] private Image magnetBar;
+    [Header("Bolum hedefi (REGULAR)")]
+    [SerializeField] private RectTransform goalRoot;
+    [SerializeField] private TextMeshProUGUI goalTitle;
+    [SerializeField] private TextMeshProUGUI goalText;
+    [SerializeField] private Image goalFill;
+    [SerializeField] private Color timerColor = new Color(1f, 1f, 1f, 0.55f);
+    [SerializeField] private Color timerWarningColor = new Color(1f, 0.31f, 0.6f);
 
     // Koyu altin: sari yazi flas sirasinda da okunur kalsin.
     private static readonly Color FlashColor = new Color(0.45f, 0.36f, 0.08f, 1f);
     private Color counterBaseColor;
     private int shownMultiplier = 1;
+    private float shownGoal;
+    private bool timeWarning;
 
     private void Awake()
     {
@@ -113,6 +122,50 @@ public class GameHud : MonoBehaviour
     public void SetTime(float seconds)
     {
         if (timerText != null) timerText.text = FormatTime(seconds);
+    }
+
+    // Sureli bolumlerde son saniyeler: sure yazisi pembeye doner ve nabiz gibi atar.
+    public void SetTimeWarning(bool on)
+    {
+        if (timerText == null || on == timeWarning) return;
+        timeWarning = on;
+        timerText.color = on ? timerWarningColor : timerColor;
+        Transform t = timerText.transform;
+        t.DOKill(true);
+        t.localScale = Vector3.one;
+        if (on) t.DOScale(1.25f, 0.5f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetLink(gameObject);
+    }
+
+    // Bolumun can sayisi kadar kalp gorunur (ADVENTURE'da 3).
+    public void SetHeartCount(int count)
+    {
+        if (hearts == null) return;
+        for (int i = 0; i < hearts.Length; i++) hearts[i].gameObject.SetActive(i < count);
+    }
+
+    public void ShowGoal(bool visible)
+    {
+        if (goalRoot != null) goalRoot.gameObject.SetActive(visible);
+    }
+
+    // Juice: hedef ilerledikce cubuk yumusakca dolar ve yazi kucuk bir punch yapar.
+    public void SetGoal(string title, string label, float fraction)
+    {
+        if (goalRoot == null) return;
+        if (goalTitle != null) goalTitle.text = Loc.T(title);
+        if (goalText != null && goalText.text != label)
+        {
+            bool grew = fraction > shownGoal + 0.0001f;
+            goalText.text = label;
+            if (grew && fraction - shownGoal > 0.02f)
+            {
+                goalText.transform.DOKill(true);
+                goalText.transform.localScale = Vector3.one;
+                goalText.transform.DOPunchScale(Vector3.one * 0.18f, 0.25f, 6, 0.8f).SetLink(gameObject);
+            }
+        }
+        shownGoal = fraction;
+        if (goalFill != null) goalFill.fillAmount = Mathf.Clamp01(fraction);
     }
 
     // Juice: can gidince ilgili kalp sallanir ve soner.
