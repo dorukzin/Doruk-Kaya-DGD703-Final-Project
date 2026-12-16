@@ -171,7 +171,7 @@ Status: Planned / Wireframed / In Unity / Done
 
 ## 10. AI Use
 
-- **Claude, ChatGPT:** I only used Claude and ChatGPT for writing the README and getting help with setting up some systems.
+- **Claude, ChatGPT:** I received help from Claude and ChatGPT on how to set up certain in-game systems, and I used ChatGPT to generate visuals for the opening scene and the tutorial character.
 
 ## 11. Credits & Licences
 
