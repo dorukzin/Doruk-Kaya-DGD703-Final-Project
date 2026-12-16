@@ -35,6 +35,9 @@ public class PuzzleProgress
         if (MovesLeft > 0) MovesLeft--;
     }
 
+    // Reklamla devam: hamle eklenir (bolum kaybedilmis olmaktan cikar).
+    public void AddMoves(int n) => MovesLeft += Math.Max(0, n);
+
     public void AddScore(int points) => Score += Math.Max(0, points);
 
     public void Apply(ResolveStep step)
@@ -55,7 +58,16 @@ public class PuzzleProgress
             for (int i = 0; i < remaining.Length; i++)
                 if (level.Goals[i].Type == GoalType.Curtain && remaining[i] > 0) remaining[i]--;
         }
+        foreach (var h in step.IceHits) if (h.left == 0) Count(GoalType.Ice);
+        foreach (var c in step.ChainBreaks) Count(GoalType.Chain);
+        foreach (var b in step.BlockGone) if (b.Type != BlockType.Drum) Count(GoalType.Box);
         Score += PointsPerSpecial * step.Created.Count;
+    }
+
+    private void Count(GoalType type)
+    {
+        for (int i = 0; i < remaining.Length; i++)
+            if (level.Goals[i].Type == type && remaining[i] > 0) { remaining[i]--; return; }
     }
 
     public bool IsWon

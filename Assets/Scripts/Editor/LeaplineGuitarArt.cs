@@ -124,6 +124,16 @@ public static class LeaplineGuitarArt
                 PickupTrim = Hex("#8A6644"),
                 Wound = Hex("#D8B47A"), Plain = Hex("#EFE6D6")
             },
+            new Spec
+            {
+                // Sezon gitari: sadece SOHRET YOLU'nun 50. Superstar basamagindan kazanilir (fiyat -1 = notayla satilmaz).
+                Name = "SUPERSTAR", Price = -1, Body = GuitarBody.Electric,
+                WoodDark = Hex("#24123D"), WoodLight = Hex("#341C57"), Fret = Hex("#F2C14E"), Binding = Hex("#F2C14E"),
+                Inlays = new[] { Hex("#F7D87A") },
+                BodyCenter = Hex("#8A4BE0"), BodyEdge = Hex("#2A0F52"),
+                PickupTrim = Hex("#F2C14E"),
+                Wound = Hex("#F2C14E"), Plain = Hex("#F5ECFF")
+            },
         };
     }
 

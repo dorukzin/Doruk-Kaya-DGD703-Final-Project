@@ -23,6 +23,8 @@ public static partial class LeaplineUiKit
         PowerMagnet = Painted("UI_Power_Magnet", null);
         TileCurtain1 = Painted("UI_Tile_Curtain1", TileCurtain1);
         TileCurtain2 = Painted("UI_Tile_Curtain2", TileCurtain2);
+        ApplyPaintedObstacleArt();
+        ApplyPaintedEconomyArt();
 
         IconTrophy = Painted("UI_Nav_Trophy", IconTrophy);
         IconInfinity = Painted("UI_Nav_Infinity", IconInfinity);

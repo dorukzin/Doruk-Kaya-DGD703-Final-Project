@@ -61,4 +61,12 @@ MonoBehaviour:
     previewSprite: {fileID: 21300000, guid: 5fcaa3378448490448f59580f70f87e6, type: 3}
     woundString: {r: 0.84705883, g: 0.7058824, b: 0.47843137, a: 1}
     plainString: {r: 0.9372549, g: 0.9019608, b: 0.8392157, a: 1}
+  - name: SUPERSTAR
+    price: -1
+    body: 1
+    neckTexture: {fileID: 2800000, guid: de31eec03e6e27147bbee8f405360da8, type: 3}
+    bodySprite: {fileID: 21300000, guid: c22cd8332c1df14478194297eb07ff6f, type: 3}
+    previewSprite: {fileID: 21300000, guid: bdda0b21a5c19784fbd3844a84b7e2d4, type: 3}
+    woundString: {r: 0.9490196, g: 0.75686276, b: 0.30588236, a: 1}
+    plainString: {r: 0.9607843, g: 0.9254902, b: 1, a: 1}
   neckPeriod: 1600

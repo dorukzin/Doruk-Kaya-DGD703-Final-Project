@@ -4,7 +4,8 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// HOME sayfasi: 50 bolumluk dikey harita. Bolumler gitarin telleri uzerinde zikzak cizer,
+// HOME sayfasi: 50'ser bolumluk sayfalar halinde dikey harita (10.000 bolumun hepsi ayni anda kurulmaz).
+// Sayfanin altinda onceki, ustunde sonraki sayfaya gecis dugmesi vardir. Bolumler gitarin telleri uzerinde zikzak cizer,
 // 1. bolum en altta. Aralarindaki noktalar yolu gosterir. Secili top siradaki bolumun ustunde zipzip eder.
 // Bir bolum bitip menuye donulunce harita yeni bolume kayar ve kilidi "pat" diye acilir.
 public class LevelMap : MonoBehaviour
@@ -42,7 +43,11 @@ public class LevelMap : MonoBehaviour
     [SerializeField] private float stageGap = 200f;
     [SerializeField] private float stageLabelX = 250f;
 
+    public const int PageSize = 50;
+
     private readonly List<LevelNode> nodes = new List<LevelNode>();
+    private readonly List<GameObject> built = new List<GameObject>();
+    private int page = -1, pageFirst = 1, pageLast = PageSize;
     private readonly List<(Image dot, int level)> dots = new List<(Image, int)>();
     private readonly List<(CanvasGroup group, int firstLevel)> stageLabels = new List<(CanvasGroup, int)>();
     private Tween currentPulse;
@@ -55,8 +60,8 @@ public class LevelMap : MonoBehaviour
 
     private void Start()
     {
-        Build();
         int unlocked = PlayerData.UnlockedLevel;
+        Build(PageOf(unlocked));
         bool celebrate = lastShownUnlocked > 0 && unlocked > lastShownUnlocked;
         int from = celebrate ? lastShownUnlocked : unlocked;
         lastShownUnlocked = unlocked;
@@ -69,7 +74,17 @@ public class LevelMap : MonoBehaviour
 
     private const int LevelsPerStage = 10;
 
-    private float NodeY(int level) => bottomPad + (level - 1) * spacing + (level - 1) / LevelsPerStage * StageGap;
+    private static int PageOf(int level) => (Mathf.Max(1, level) - 1) / PageSize;
+
+    private bool OnPage(int level) => level >= pageFirst && level <= pageLast;
+
+    private float BottomExtra => page > 0 ? 260f : 0f;
+
+    private float NodeY(int level)
+    {
+        int i = level - pageFirst;
+        return bottomPad + BottomExtra + i * spacing + i / LevelsPerStage * StageGap;
+    }
 
     private float StageGap => stageTemplate != null ? stageGap : 0f;
 
@@ -80,17 +95,38 @@ public class LevelMap : MonoBehaviour
     // BOSS penalari biraz daha buyuk.
     private static Vector3 BaseScale(int level) => Vector3.one * (PuzzleCatalog.Get(level).IsHard ? 1.12f : 1f);
 
-    private void Build()
+    private void Build(int newPage)
     {
         int count = PuzzleCatalog.Count;
-        content.sizeDelta = new Vector2(content.sizeDelta.x, NodeY(count) + topPad);
+        int lastPage = PageOf(count);
+        page = Mathf.Clamp(newPage, 0, lastPage);
+        pageFirst = page * PageSize + 1;
+        pageLast = Mathf.Min(count, pageFirst + PageSize - 1);
+
+        StopPulse();
+        foreach (var go in built) if (go != null) Destroy(go);
+        built.Clear();
+        nodes.Clear();
+        dots.Clear();
+        stageLabels.Clear();
+
+        bool hasNext = page < lastPage;
+        content.sizeDelta = new Vector2(content.sizeDelta.x, NodeY(pageLast) + topPad + (hasNext ? 300f : 0f));
+
+        // Sayfa gecis dugmeleri (sahne etiketi kalibindan).
+        if (stageTemplate != null)
+        {
+            if (page > 0) PageButton(page - 1, NodeY(pageFirst) - 230f);
+            if (hasNext) PageButton(page + 1, NodeY(pageLast) + 260f);
+        }
 
         // Sahne etiketleri: 10. ile 11. bolumun arasinda, yolun bos tarafinda durur.
         if (stageTemplate != null)
         {
-            for (int first = LevelsPerStage + 1; first <= count; first += LevelsPerStage)
+            for (int first = pageFirst + LevelsPerStage; first <= pageLast; first += LevelsPerStage)
             {
                 RectTransform label = Instantiate(stageTemplate, content);
+                built.Add(label.gameObject);
                 label.gameObject.SetActive(true);
                 label.name = "Stage" + ((first - 1) / LevelsPerStage + 1);
                 float side = NodeX(first - 1) + NodeX(first) > 0f ? -1f : 1f;
@@ -104,22 +140,24 @@ public class LevelMap : MonoBehaviour
             }
         }
 
-        for (int level = 1; level < count; level++)
+        for (int level = pageFirst; level < pageLast; level++)
         {
             Vector2 a = NodePosition(level);
             Vector2 b = NodePosition(level + 1);
             for (int k = 1; k <= dotsBetween; k++)
             {
                 RectTransform dot = Instantiate(dotTemplate, content);
+                built.Add(dot.gameObject);
                 dot.gameObject.SetActive(true);
                 dot.anchoredPosition = Vector2.Lerp(a, b, k / (dotsBetween + 1f));
                 dots.Add((dot.GetComponent<Image>(), level + 1));
             }
         }
 
-        for (int level = 1; level <= count; level++)
+        for (int level = pageFirst; level <= pageLast; level++)
         {
             LevelNode node = Instantiate(nodeTemplate, content);
+            built.Add(node.gameObject);
             node.gameObject.SetActive(true);
             node.name = "Level" + level;
             node.Rect.anchoredPosition = NodePosition(level);
@@ -133,13 +171,39 @@ public class LevelMap : MonoBehaviour
         if (marker != null) marker.SetAsLastSibling();
     }
 
+    private void PageButton(int target, float y)
+    {
+        RectTransform b = Instantiate(stageTemplate, content);
+        built.Add(b.gameObject);
+        b.gameObject.SetActive(true);
+        b.name = "Page" + (target + 1);
+        b.sizeDelta = new Vector2(520f, 120f);
+        b.anchoredPosition = new Vector2(0f, y);
+        int first = target * PageSize + 1, last = Mathf.Min(PuzzleCatalog.Count, first + PageSize - 1);
+        var text = b.GetComponentInChildren<TextMeshProUGUI>();
+        if (text != null) text.text = Loc.F("LEVELS {0}-{1}", first, last);
+        var button = b.gameObject.AddComponent<Button>();
+        button.onClick.AddListener(() => GoToPage(target));
+    }
+
+    // Sayfa degisir; yukari gidilirse sayfanin altindan, asagi gidilirse ustunden baslar.
+    private void GoToPage(int target)
+    {
+        bool up = target > page;
+        AudioManager.Play(Sfx.Click, 1.1f, 0.6f);
+        Build(target);
+        Canvas.ForceUpdateCanvases();
+        Refresh(shownCurrent);
+        ScrollTo(up ? pageFirst : pageLast, false);
+    }
+
     // current: siradaki (acik ama bitmemis olabilir) bolum. Ondan sonrakiler kilitli gorunur.
     private void Refresh(int current, bool moveMarker = true)
     {
         shownCurrent = current;
         for (int i = 0; i < nodes.Count; i++)
         {
-            int level = i + 1;
+            int level = pageFirst + i;
             bool locked = level > current;
             bool boss = PuzzleCatalog.Get(level).IsHard;
             Sprite sprite = locked ? pickLocked
@@ -152,6 +216,8 @@ public class LevelMap : MonoBehaviour
         foreach ((Image dot, int level) in dots) dot.color = level <= current ? dotOn : dotOff;
         foreach ((CanvasGroup group, int firstLevel) in stageLabels) group.alpha = firstLevel <= current ? 1f : 0.45f;
 
+        if (marker != null) marker.gameObject.SetActive(OnPage(current));
+        if (!OnPage(current)) return;
         StartPulse(current);
         if (moveMarker) PlaceMarker(current, false);
     }
@@ -160,8 +226,9 @@ public class LevelMap : MonoBehaviour
     private void StartPulse(int level)
     {
         StopPulse();
+        if (!OnPage(level)) return;
         pulseLevel = level;
-        RectTransform rect = nodes[level - 1].Rect;
+        RectTransform rect = nodes[level - pageFirst].Rect;
         currentPulse = rect.DOScale(BaseScale(level) * 1.08f, 0.55f)
             .SetEase(Ease.InOutSine)
             .SetLoops(-1, LoopType.Yoyo)
@@ -171,7 +238,8 @@ public class LevelMap : MonoBehaviour
     private void StopPulse()
     {
         currentPulse?.Kill();
-        if (pulseLevel > 0) nodes[pulseLevel - 1].Rect.localScale = BaseScale(pulseLevel);
+        if (pulseLevel > 0 && OnPage(pulseLevel) && pulseLevel - pageFirst < nodes.Count && nodes[pulseLevel - pageFirst] != null)
+            nodes[pulseLevel - pageFirst].Rect.localScale = BaseScale(pulseLevel);
         pulseLevel = 0;
     }
 
@@ -218,7 +286,7 @@ public class LevelMap : MonoBehaviour
         float range = content.rect.height - viewHeight;
         if (range <= 0f) return;
         // Bolum ekranin alttan %40'ina gelsin.
-        float target = Mathf.Clamp01((NodeY(level) - viewHeight * 0.4f) / range);
+        float target = Mathf.Clamp01((NodeY(Mathf.Clamp(level, pageFirst, pageLast)) - viewHeight * 0.4f) / range);
         scroll.StopMovement();
         DOTween.Kill(scroll);
         if (!animate)
@@ -235,12 +303,21 @@ public class LevelMap : MonoBehaviour
     // Juice: harita yeni bolume kayar, top ziplar, kilit acilir, pena "pop" eder ve tel tinlar.
     private void CelebrateUnlock(int level)
     {
+        if (!OnPage(level))
+        {
+            // Yeni bolum sonraki sayfada: sayfa kurulur, kutlama orada yapilir.
+            Build(PageOf(level));
+            Canvas.ForceUpdateCanvases();
+            Refresh(level - 1);
+            ScrollTo(pageFirst, false);
+        }
         ScrollTo(level, true);
         DOVirtual.DelayedCall(0.55f, () =>
         {
             Refresh(level, false);
             StopPulse();
-            RectTransform node = nodes[level - 1].Rect;
+            if (marker != null) marker.gameObject.SetActive(true);
+            RectTransform node = nodes[level - pageFirst].Rect;
             node.localScale = Vector3.zero;
             node.DOScale(BaseScale(level), 0.45f).SetEase(Ease.OutBack).SetLink(node.gameObject)
                 .OnComplete(() => StartPulse(level));
@@ -261,7 +338,7 @@ public class LevelMap : MonoBehaviour
         {
             // Juice: kilitli pena sallanir.
             AudioManager.Play(Sfx.Deny, 1f, 0.6f);
-            RectTransform rect = nodes[level - 1].Rect;
+            RectTransform rect = nodes[level - pageFirst].Rect;
             rect.DOKill(true);
             rect.DOShakeAnchorPos(0.35f, new Vector2(16f, 0f), 18, 0f).SetLink(rect.gameObject);
             return;

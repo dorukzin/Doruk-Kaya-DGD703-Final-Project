@@ -320,6 +320,7 @@ public static partial class LeaplineSceneBuilder
         // HUD (oyun acilirken fade ile belirir)
         var hudRoot = CreateRect("Hud", canvas);
         Stretch(hudRoot, 0f);
+        AddSafeArea(hudRoot, SafeAreaShift.Mode.Stretch);
         var hudGroup = hudRoot.gameObject.AddComponent<CanvasGroup>();
         var hud = hudRoot.gameObject.AddComponent<GameHud>();
 
@@ -823,12 +824,16 @@ public static partial class LeaplineSceneBuilder
         public PanelAnimator Panel;
         public Button BackButton;
         public Button QuitButton;
+        public Button AccountButton; // sadece ana menude
     }
 
     // Settings paneli: ses, muzik, kalite + Back (ana menude yaninda Quit). SettingsMenu scripti manager objesine eklenir.
     private static SettingsRefs CreateSettingsPanel(Transform canvas, GameObject manager, bool withQuit = false)
     {
-        var panel = CreatePanel(canvas, "SettingsPanel", new Vector2(0.06f, 0.25f), new Vector2(0.94f, 0.75f), out RectTransform window);
+        // Ana menude bir satir daha var (HESAP): pencere biraz daha uzun.
+        var panel = withQuit
+            ? CreatePanel(canvas, "SettingsPanel", new Vector2(0.06f, 0.2f), new Vector2(0.94f, 0.8f), out RectTransform window)
+            : CreatePanel(canvas, "SettingsPanel", new Vector2(0.06f, 0.25f), new Vector2(0.94f, 0.75f), out window);
         AddRibbon(window, "SettingsRibbon", "SETTINGS", new Vector2(0f, 34f), 660f, out _, out _);
 
         var musicSlider = CreateVolumeSlider(window, -150f, "MusicSlider", "MUSIC");
@@ -837,6 +842,14 @@ public static partial class LeaplineSceneBuilder
         CreateRowLabel("LanguageLabel", "LANGUAGE", window, -600f);
         var languageButton = CreateButton("LanguageButton", "ENGLISH", window, Kit.ButtonBlue, 42f);
         SetRect((RectTransform)languageButton.transform, TopRight, TopRight, TopRight, new Vector2(-84f, -598f), new Vector2(420f, 110f));
+
+        Button accountButton = null;
+        if (withQuit)
+        {
+            CreateRowLabel("AccountLabel", "ACCOUNT", window, -750f);
+            accountButton = CreateButton("AccountButton", "CLOUD SAVE", window, Kit.ButtonBlue, 42f);
+            SetRect((RectTransform)accountButton.transform, TopRight, TopRight, TopRight, new Vector2(-84f, -748f), new Vector2(420f, 110f));
+        }
 
         var backButton = CreateButton("BackButton", "BACK", window, Kit.ButtonGreen, 58f);
         var backRect = (RectTransform)backButton.transform;
@@ -861,7 +874,7 @@ public static partial class LeaplineSceneBuilder
         settingsSo.FindProperty("languageText").objectReferenceValue = languageButton.GetComponentInChildren<TextMeshProUGUI>();
         settingsSo.ApplyModifiedPropertiesWithoutUndo();
 
-        return new SettingsRefs { Panel = panel, BackButton = backButton, QuitButton = quitButton };
+        return new SettingsRefs { Panel = panel, BackButton = backButton, QuitButton = quitButton, AccountButton = accountButton };
     }
 
     // ------------------------------------------------------------ SETTINGS CONTROLS
@@ -1015,6 +1028,12 @@ public static partial class LeaplineSceneBuilder
         cameraGo.AddComponent<AudioListener>();
     }
 
+    // Centikli telefonlar: eleman guvenli alana itilir (SafeAreaShift).
+    private static void AddSafeArea(Component target, SafeAreaShift.Mode mode)
+    {
+        target.gameObject.AddComponent<SafeAreaShift>().SetMode(mode);
+    }
+
     private static Transform CreateCanvas(string name)
     {
         var canvasGo = new GameObject(name, typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -1025,6 +1044,8 @@ public static partial class LeaplineSceneBuilder
         scaler.referenceResolution = new Vector2(1080f, 1920f);
         scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
         scaler.matchWidthOrHeight = 0f;
+        // iPad gibi genis ekranlarda yukseklige oturur (AdaptiveCanvas).
+        canvasGo.AddComponent<AdaptiveCanvas>();
         return canvasGo.transform;
     }
 
@@ -1169,8 +1190,7 @@ public static partial class LeaplineSceneBuilder
         public Button[] Orbs;
         public Button[] Guitars;
         public Button[] Tabs;
-        public Button Refill;
-        public Button Unlimited;
+        public StoreItems Store;
     }
 
     // Top karti: suzulen top onizlemesi (SkinView).

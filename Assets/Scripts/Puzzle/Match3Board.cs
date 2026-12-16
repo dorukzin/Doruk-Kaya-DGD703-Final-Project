@@ -8,6 +8,7 @@ public partial class Match3Board
     public int Width { get; private set; }
     public int Height { get; private set; }
     public int Colors { get; private set; }
+    public SpecialUnlock Unlocks { get; set; }
 
     private Piece[,] cells;
     private bool[,] playable;
@@ -33,6 +34,7 @@ public partial class Match3Board
                 this.playable[x, y] = playable == null || playable[x, y];
                 this.curtains[x, y] = curtains == null || !this.playable[x, y] ? 0 : Math.Max(0, Math.Min(2, curtains[x, y]));
             }
+        InitLayers();
         FillFresh();
     }
 
@@ -41,8 +43,13 @@ public partial class Match3Board
     public int CurtainAt(GridPos p) => InBounds(p) ? curtains[p.X, p.Y] : 0;
     public bool InBounds(GridPos p) => p.X >= 0 && p.Y >= 0 && p.X < Width && p.Y < Height;
 
-    // Perdesiz, oynanabilir hucre: tas kayabilir, eslesebilir, dusebilir.
-    private bool IsFree(int x, int y) => x >= 0 && y >= 0 && x < Width && y < Height && playable[x, y] && curtains[x, y] == 0;
+    // Perdesiz, bloksuz, zincirsiz oynanabilir hucre: tas kayabilir, dusebilir.
+    private bool IsFree(int x, int y) => x >= 0 && y >= 0 && x < Width && y < Height && playable[x, y] && curtains[x, y] == 0
+        && blockId[x, y] < 0 && !chain[x, y];
+
+    // Tas tutan hucre (zincirli tas da sayilir): eslesebilir, renk temizligine girer.
+    private bool Holds(int x, int y) => x >= 0 && y >= 0 && x < Width && y < Height && playable[x, y] && curtains[x, y] == 0
+        && blockId[x, y] < 0;
 
     // Test kurulumu: satirlar ustten alta. 0-5 renk, # delik, . bos, h/v/a/p = SpeakerRow/SpeakerColumn/Amp/Pick (renksiz).
     public void SetForTest(string[] rows)
@@ -52,6 +59,7 @@ public partial class Match3Board
         cells = new Piece[Width, Height];
         playable = new bool[Width, Height];
         curtains = new int[Width, Height];
+        InitLayers();
         for (int r = 0; r < Height; r++)
         {
             int y = Height - 1 - r;
@@ -65,6 +73,9 @@ public partial class Match3Board
                 else if (c == 'v') cells[x, y] = new Piece(-1, Special.SpeakerColumn);
                 else if (c == 'a') cells[x, y] = new Piece(-1, Special.Amp);
                 else if (c == 'p') cells[x, y] = new Piece(-1, Special.Pick);
+                else if (c == 's') cells[x, y] = new Piece(-1, Special.SuperPick);
+                else if (c == 'f') cells[x, y] = new Piece(-1, Special.Firework);
+                else if (c == 'm') cells[x, y] = new Piece(-1, Special.Smoke);
             }
         }
     }
@@ -81,7 +92,7 @@ public partial class Match3Board
             for (int y = 0; y < Height; y++)
                 for (int x = 0; x < Width; x++)
                 {
-                    if (!playable[x, y]) { cells[x, y] = Piece.Empty; continue; }
+                    if (!playable[x, y] || HasBlock(x, y)) { cells[x, y] = Piece.Empty; continue; }
                     int color;
                     int guard = 0;
                     do { color = RandomColor(); }
@@ -99,7 +110,7 @@ public partial class Match3Board
             || (SameAt(x - 1, y) && SameAt(x, y - 1) && SameAt(x - 1, y - 1));
     }
 
-    private bool Matchable(int x, int y) => IsFree(x, y) && cells[x, y].Color >= 0;
+    private bool Matchable(int x, int y) => Holds(x, y) && cells[x, y].Color >= 0;
 
     public List<MatchGroup> FindMatches()
     {
@@ -166,9 +177,12 @@ public partial class Match3Board
 
         var groups = new List<MatchGroup>();
         var byRoot = new Dictionary<int, (MatchGroup g, int longest, bool h, bool v, bool sq)>();
+        var runsOf = new Dictionary<int, List<int>>();
         for (int i = 0; i < n; i++)
         {
             int r = Find(i);
+            if (!runsOf.TryGetValue(r, out var list)) runsOf[r] = list = new List<int>();
+            list.Add(i);
             if (!byRoot.TryGetValue(r, out var e))
             {
                 e = (new MatchGroup { Color = cells[runs[i].cells[0].X, runs[i].cells[0].Y].Color }, 0, false, false, false);
@@ -183,19 +197,23 @@ public partial class Match3Board
             }
             byRoot[r] = e;
         }
-        foreach (var e in byRoot.Values)
+        foreach (var kv in byRoot)
         {
+            var e = kv.Value;
             var g = e.g;
-            if (e.longest >= 5) g.Creates = Special.Pick;
-            else if (e.h && e.v) g.Creates = Special.Amp;
+            bool super = (Unlocks & SpecialUnlock.SuperPick) != 0, firework = (Unlocks & SpecialUnlock.Firework) != 0,
+                smoke = (Unlocks & SpecialUnlock.Smoke) != 0;
+            if (e.longest >= 5) g.Creates = super && e.h && e.v ? Special.SuperPick : Special.Pick;
+            else if (e.h && e.v) g.Creates = smoke && IsTShape(runs, runsOf[kv.Key]) ? Special.Smoke : Special.Amp;
             else if (e.longest == 4) g.Creates = e.h ? Special.SpeakerColumn : Special.SpeakerRow;
-            else if (e.sq) g.Creates = Special.Amp;
+            else if (e.sq) g.Creates = firework ? Special.Firework : Special.Amp;
             else g.Creates = Special.None;
 
             g.Origin = g.Cells[0];
+            foreach (var c in g.Cells) if (!chain[c.X, c.Y]) { g.Origin = c; break; }
             if (swapB.HasValue && g.Cells.Contains(swapB.Value)) g.Origin = swapB.Value;
             else if (swapA.HasValue && g.Cells.Contains(swapA.Value)) g.Origin = swapA.Value;
-            else if (g.Creates == Special.Amp)
+            else if (g.Creates == Special.Amp || g.Creates == Special.Smoke)
             {
                 // L/T kosesi: hem yatay hem dikey kosuda olan hucre.
                 foreach (var p in g.Cells)
@@ -207,6 +225,30 @@ public partial class Match3Board
             }
         }
         return groups;
+    }
+
+    // T (ya da arti): yatay ve dikey kosunun kesistigi hucre, kosulardan en az birinin ortasinda. L'de iki ucta.
+    private static bool IsTShape(List<(List<GridPos> cells, int kind)> runs, List<int> group)
+    {
+        foreach (int hi in group)
+        {
+            if (runs[hi].kind != 0) continue;
+            foreach (int vi in group)
+            {
+                if (runs[vi].kind != 1) continue;
+                var h = runs[hi].cells;
+                var v = runs[vi].cells;
+                for (int k = 0; k < v.Count; k++)
+                {
+                    int ih = h.IndexOf(v[k]);
+                    if (ih < 0) continue;
+                    bool midH = ih > 0 && ih < h.Count - 1;
+                    bool midV = k > 0 && k < v.Count - 1;
+                    if (midH || midV) return true;
+                }
+            }
+        }
+        return false;
     }
 
     private bool CanSwapCell(int x, int y) => IsFree(x, y) && !cells[x, y].IsEmpty;
@@ -240,7 +282,10 @@ public partial class Match3Board
     public void Reroll() => FillFresh();
 
     // Perdeye degen bir eslesme yapan hamle (perde ogreticisi icin); yoksa null.
-    public (GridPos a, GridPos b)? FindCurtainMove()
+    public (GridPos a, GridPos b)? FindCurtainMove() => FindMoveTouching(p => CurtainAt(p) > 0, true);
+
+    // Eslesen hucrelerden biri (neighbors ise komsularindan biri de) hedefe uyan bir hamle (ogretici icin); yoksa null.
+    public (GridPos a, GridPos b)? FindMoveTouching(Func<GridPos, bool> target, bool neighbors)
     {
         for (int x = 0; x < Width; x++)
             for (int y = 0; y < Height; y++)
@@ -250,13 +295,17 @@ public partial class Match3Board
                 foreach (var q in new[] { new GridPos(x + 1, y), new GridPos(x, y + 1) })
                 {
                     if (!CanSwapCell(q.X, q.Y) || cells[q.X, q.Y].IsSpecial) continue;
+                    if (q.Y == y && WallRight(p)) continue;
                     Piece pa = cells[p.X, p.Y], pb = cells[q.X, q.Y];
                     cells[p.X, p.Y] = pb; cells[q.X, q.Y] = pa;
                     bool touches = false;
                     foreach (var g in FindMatches())
                         foreach (var c in g.Cells)
-                            if (CurtainAt(new GridPos(c.X + 1, c.Y)) > 0 || CurtainAt(new GridPos(c.X - 1, c.Y)) > 0 ||
-                                CurtainAt(new GridPos(c.X, c.Y + 1)) > 0 || CurtainAt(new GridPos(c.X, c.Y - 1)) > 0) touches = true;
+                        {
+                            if (target(c)) touches = true;
+                            else if (neighbors && (target(new GridPos(c.X + 1, c.Y)) || target(new GridPos(c.X - 1, c.Y)) ||
+                                     target(new GridPos(c.X, c.Y + 1)) || target(new GridPos(c.X, c.Y - 1)))) touches = true;
+                        }
                     cells[p.X, p.Y] = pa; cells[q.X, q.Y] = pb;
                     if (touches) return (p, q);
                 }
@@ -272,7 +321,7 @@ public partial class Match3Board
             {
                 if (!CanSwapCell(x, y)) continue;
                 var p = new GridPos(x, y);
-                if (CanSwapCell(x + 1, y) && SwapMakesSomething(p, new GridPos(x + 1, y))) return (p, new GridPos(x + 1, y));
+                if (CanSwapCell(x + 1, y) && !WallRight(p) && SwapMakesSomething(p, new GridPos(x + 1, y))) return (p, new GridPos(x + 1, y));
                 if (CanSwapCell(x, y + 1) && SwapMakesSomething(p, new GridPos(x, y + 1))) return (p, new GridPos(x, y + 1));
             }
         return null;

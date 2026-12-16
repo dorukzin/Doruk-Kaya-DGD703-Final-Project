@@ -53,7 +53,8 @@ public class ShopCard : MonoBehaviour
     {
         DOTween.Kill(statusText);
         nameText.text = title;
-        priceIcon.SetActive(!owned);
+        bool roadOnly = price < 0; // Sohret Yolu'na ozel: notayla alinamaz
+        priceIcon.SetActive(!owned && !roadOnly);
 
         RectTransform statusRect = statusText.rectTransform;
         statusRect.anchoredPosition = new Vector2(owned ? 0f : 18f, statusRect.anchoredPosition.y);
@@ -77,8 +78,8 @@ public class ShopCard : MonoBehaviour
         }
         else
         {
-            statusText.text = price.ToString();
-            statusText.color = affordable ? priceColor : lockedColor;
+            statusText.text = roadOnly ? Loc.T("FAME ROAD") : price.ToString();
+            statusText.color = roadOnly ? lockedColor : affordable ? priceColor : lockedColor;
         }
     }
 

@@ -54,6 +54,15 @@ public static class LivesClock
         return s;
     }
 
+    // Reklam odulu gibi: n can ekler (en fazla Max). Dolunca sayac durur.
+    public static LivesState Add(LivesState s, int n, DateTime nowUtc)
+    {
+        s = Update(s, nowUtc);
+        s.Count = Math.Min(Max, s.Count + Math.Max(0, n));
+        if (s.Count >= Max) s.RefillStartTicks = 0;
+        return s;
+    }
+
     public static LivesState RefillAll(LivesState s)
     {
         s.Count = Max;

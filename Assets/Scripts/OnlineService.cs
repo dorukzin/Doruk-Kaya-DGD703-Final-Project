@@ -109,6 +109,22 @@ public static class OnlineService
         await StartFriendsAsync();
     }
 
+    // Hesap degisti (giris yapildi ya da hesap silindi): isim, rekor ve arkadaslar yeni oyuncudan okunur.
+    public static async Task RefreshAfterAccountChangeAsync()
+    {
+        try
+        {
+            PlayerName = await AuthenticationService.Instance.GetPlayerNameAsync(true) ?? "";
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning("[Online] Name refresh failed: " + e.Message);
+        }
+        SetState(AuthenticationService.Instance.IsSignedIn ? OnlineState.Ready : OnlineState.Failed);
+        if (PlayerData.BestScore > 0) await SubmitInternalAsync(PlayerData.BestScore);
+        await RefreshFriendsAsync();
+    }
+
     private static void SetState(OnlineState state)
     {
         State = state;

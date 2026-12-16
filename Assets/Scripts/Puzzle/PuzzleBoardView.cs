@@ -68,6 +68,7 @@ public partial class PuzzleBoardView : MonoBehaviour, IPointerDownHandler, IDrag
         views = new PieceView[board.Width, board.Height];
         curtains = new Image[board.Width, board.Height];
         BuildShape();
+        BuildObstacles();
         SyncAll();
     }
 
@@ -162,6 +163,7 @@ public partial class PuzzleBoardView : MonoBehaviour, IPointerDownHandler, IDrag
                 }
                 SyncCurtain(p, false);
             }
+        SyncObstacles();
     }
 
     private void SyncCurtain(GridPos p, bool animate)
@@ -262,7 +264,7 @@ public partial class PuzzleBoardView : MonoBehaviour, IPointerDownHandler, IDrag
             if (s.IsAdjacent(p)) Request(s, p);
             else if (s != p) Select(p);
         }
-        else if (board.Get(p).IsSpecial && board.CurtainAt(p) == 0) RequestActivate(p);
+        else if (board.Get(p).IsSpecial && !LockedCell(p)) RequestActivate(p);
         else Select(p);
     }
 
@@ -278,7 +280,7 @@ public partial class PuzzleBoardView : MonoBehaviour, IPointerDownHandler, IDrag
     private void Select(GridPos p)
     {
         PieceView v = views[p.X, p.Y];
-        if (v == null || board.CurtainAt(p) > 0) return;
+        if (v == null || LockedCell(p)) return;
         selected = p;
         v.Rect.DOKill();
         v.Rect.DOScale(1.14f, 0.12f).SetEase(Ease.OutBack).SetLink(v.gameObject);
@@ -310,8 +312,9 @@ public partial class PuzzleBoardView : MonoBehaviour, IPointerDownHandler, IDrag
 
     private void Update()
     {
-        if (board == null || !InputEnabled || IsBusy || GuideActive) { idle = 0f; return; }
+        if (board == null || !InputEnabled || IsBusy || GuideActive) { idle = 0f; danceTimer = 0f; return; }
         idle += Time.deltaTime;
+        Dance();
         if (idle < HintDelay || hint != null) return;
         var h = board.FindHint();
         if (!h.HasValue) return;
@@ -326,6 +329,26 @@ public partial class PuzzleBoardView : MonoBehaviour, IPointerDownHandler, IDrag
             .AppendInterval(0.8f)
             .SetLoops(-1)
             .SetLink(gameObject);
+    }
+
+    // Juice: tahta beklerken notalar ara ara muzige uyup saga sola sallanir (sadece donme; konum/olcek bozulmaz).
+    private const float DanceEvery = 1.6f;
+    private float danceTimer;
+
+    private void Dance()
+    {
+        if (hint != null || selected.HasValue || pressed.HasValue) return;
+        danceTimer += Time.deltaTime;
+        if (danceTimer < DanceEvery) return;
+        danceTimer = 0f;
+        int count = UnityEngine.Random.Range(1, 3);
+        for (int i = 0; i < count; i++)
+        {
+            PieceView v = views[UnityEngine.Random.Range(0, board.Width), UnityEngine.Random.Range(0, board.Height)];
+            if (v == null) continue;
+            float side = UnityEngine.Random.value < 0.5f ? -1f : 1f;
+            v.Rect.DOPunchRotation(new Vector3(0f, 0f, 14f * side), 0.5f, 6, 0.6f).SetLink(v.gameObject);
+        }
     }
 
     public void StopHint()
@@ -344,9 +367,10 @@ public partial class PuzzleBoardView : MonoBehaviour, IPointerDownHandler, IDrag
         StopHint();
         PieceView va = views[a.X, a.Y], vb = views[b.X, b.Y];
         AudioManager.Play(Sfx.Deny, 1f, 0.6f);
-        if (va == null || vb == null || board.CurtainAt(a) > 0 || board.CurtainAt(b) > 0)
+        bool wall = a.Y == b.Y && board.WallRight(a.X < b.X ? a : b);
+        if (va == null || vb == null || LockedCell(a) || LockedCell(b) || wall)
         {
-            Shake(board.CurtainAt(a) > 0 ? a : b);
+            Shake(LockedCell(a) ? a : b);
             done?.Invoke();
             return;
         }
@@ -362,7 +386,7 @@ public partial class PuzzleBoardView : MonoBehaviour, IPointerDownHandler, IDrag
 
     private void Shake(GridPos p)
     {
-        Image c = curtains[p.X, p.Y];
+        Image c = curtains[p.X, p.Y] != null ? curtains[p.X, p.Y] : chainViews != null ? chainViews[p.X, p.Y] : null;
         RectTransform target = c != null ? c.rectTransform : views[p.X, p.Y] != null ? views[p.X, p.Y].Rect : null;
         if (target != null) target.DOShakeAnchorPos(0.25f, new Vector2(10f, 0f), 20).SetLink(target.gameObject);
     }
@@ -397,10 +421,17 @@ public partial class PuzzleBoardView : MonoBehaviour, IPointerDownHandler, IDrag
         foreach (ResolveStep step in steps)
         {
             onStep?.Invoke(step);
+            float slide = PlayMoves(step);
+            if (slide > 0f) yield return new WaitForSeconds(slide);
+            float flight = PlayFlights(step);
+            if (flight > 0f) yield return new WaitForSeconds(flight);
+            bool anything = step.Cleared.Count > 0 || step.CurtainHits.Count > 0 || step.IceHits.Count > 0
+                || step.ChainBreaks.Count > 0 || step.BlockHits.Count > 0 || step.BlockGone.Count > 0;
             float wave = PlayClears(step);
             foreach (var hit in step.CurtainHits) SyncCurtainHit(hit.pos);
             if (step.CurtainHits.Count > 0) AudioManager.Play(Sfx.Click, 0.8f, 0.8f);
-            yield return new WaitForSeconds(wave + ClearTime + 0.04f);
+            float obstacles = PlayObstacleHits(step);
+            if (anything) yield return new WaitForSeconds(Mathf.Max(wave + ClearTime, obstacles) + 0.04f);
 
             foreach (var c in step.Created)
             {
@@ -422,7 +453,7 @@ public partial class PuzzleBoardView : MonoBehaviour, IPointerDownHandler, IDrag
                 if (v == null) continue;
                 float t = FallTime(f.from.Y - f.to.Y);
                 longest = Mathf.Max(longest, t);
-                v.Rect.DOAnchorPos(CellPos(f.to), t).SetEase(Ease.OutBounce).SetLink(v.gameObject);
+                Land(v, CellPos(f.to), t);
             }
 
             var perColumn = new Dictionary<int, int>();
@@ -438,7 +469,7 @@ public partial class PuzzleBoardView : MonoBehaviour, IPointerDownHandler, IDrag
                 v.Rect.anchoredPosition = new Vector2(target.x, startY);
                 float t = FallTime(Mathf.RoundToInt((startY - target.y) / cell));
                 longest = Mathf.Max(longest, t);
-                v.Rect.DOAnchorPos(target, t).SetEase(Ease.OutBounce).SetLink(v.gameObject);
+                Land(v, target, t);
             }
             yield return new WaitForSeconds(longest + 0.04f);
         }
@@ -449,6 +480,18 @@ public partial class PuzzleBoardView : MonoBehaviour, IPointerDownHandler, IDrag
     }
 
     private static float FallTime(int cells) => 0.12f + 0.055f * Mathf.Max(1, cells);
+
+    // Juice: tas duser, ilk carpista jole gibi basilip (genis-basik) geri esner.
+    // OutBounce'un ilk carpmasi surenin ~%36'sinda; basilma sure bitmeden biter, bekleme uzamaz.
+    private static void Land(PieceView v, Vector2 target, float t)
+    {
+        float hit = t * 0.36f;
+        DOTween.Sequence()
+            .Append(v.Rect.DOAnchorPos(target, t).SetEase(Ease.OutBounce))
+            .Insert(hit, v.Rect.DOScale(new Vector3(1.14f, 0.84f, 1f), 0.05f).SetEase(Ease.OutQuad))
+            .Insert(hit + 0.05f, v.Rect.DOScale(Vector3.one, 0.12f).SetEase(Ease.OutBack))
+            .SetLink(v.gameObject);
+    }
 
     private void SyncCurtainHit(GridPos p) => SyncCurtain(p, true);
 
@@ -529,7 +572,9 @@ public partial class PuzzleBoardView : MonoBehaviour, IPointerDownHandler, IDrag
         int bestD = int.MaxValue;
         foreach (var s in sources)
         {
-            bool fits = reason == ClearReason.Pick ? s.piece.Special == Special.Pick
+            bool fits = reason == ClearReason.Pick ? s.piece.Special == Special.Pick || s.piece.Special == Special.SuperPick
+                : reason == ClearReason.Smoke ? s.piece.Special == Special.Smoke
+                : reason == ClearReason.Firework ? s.piece.Special == Special.Firework
                 : reason == ClearReason.Amp ? s.piece.Special == Special.Amp
                 : reason == ClearReason.Speaker ? (s.piece.Special == Special.SpeakerRow ? s.pos.Y == p.Y : s.piece.Special == Special.SpeakerColumn && s.pos.X == p.X)
                 : true;
@@ -625,10 +670,18 @@ public partial class PuzzleBoardView : MonoBehaviour, IPointerDownHandler, IDrag
                 }
                 break;
             }
+            case Special.Smoke:
+                PlaySmokeCloud(at);
+                AudioManager.Play(Sfx.NewLane, 0.6f, 0.9f);
+                break;
+            case Special.Firework:
+                if (fxLayer != null) UIBurst.Spawn(fxLayer, CellPosIn(fxLayer, p), art.Burst, new Color(1f, 0.55f, 0.3f), 10, cell * 1.2f);
+                break;
             default:
             {
-                var ring = NewImage("PickRing", effectLayer, art.Ring, cell * 4f);
-                ring.color = gold;
+                bool super = piece.Special == Special.SuperPick;
+                var ring = NewImage("PickRing", effectLayer, art.Ring, cell * (super ? 6f : 4f));
+                ring.color = super ? new Color(1f, 0.6f, 1f) : gold;
                 ring.rectTransform.anchoredPosition = at;
                 ring.rectTransform.localScale = Vector3.one * 0.2f;
                 DOTween.Sequence()
@@ -649,7 +702,7 @@ public partial class PuzzleBoardView : MonoBehaviour, IPointerDownHandler, IDrag
         var next = new PieceView[board.Width, board.Height];
         for (int x = 0; x < board.Width; x++)
             for (int y = 0; y < board.Height; y++)
-                if (board.CurtainAt(new GridPos(x, y)) > 0) next[x, y] = views[x, y];
+                if (LockedCell(new GridPos(x, y))) next[x, y] = views[x, y];
         foreach (var m in moves)
         {
             PieceView v = views[m.from.X, m.from.Y];

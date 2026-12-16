@@ -25,6 +25,7 @@ public class PuzzleHud : MonoBehaviour
     private int starsShown;
     private Color movesColor;
     private Tween scoreTween;
+    private Tween heartbeat;
 
     public void Setup(PuzzleLevel level, PuzzleArt art)
     {
@@ -47,7 +48,7 @@ public class PuzzleHud : MonoBehaviour
             RectTransform slot = Instantiate(goalTemplate, goalRow);
             slot.gameObject.SetActive(true);
             var icon = slot.Find("Icon").GetComponent<Image>();
-            icon.sprite = goal.Type == GoalType.Curtain ? art.Curtain1 : art.ColorSprite(goal.Color);
+            icon.sprite = art.GoalSprite(goal);
             var count = slot.Find("Count").GetComponent<TextMeshProUGUI>();
             var check = slot.Find("Check").GetComponent<Image>();
             check.gameObject.SetActive(false);
@@ -64,9 +65,33 @@ public class PuzzleHud : MonoBehaviour
     {
         movesText.text = moves.ToString();
         movesText.color = moves <= 5 ? lowMovesColor : movesColor;
-        if (!punch) return;
+        Heartbeat(moves > 0 && moves <= 5);
+        if (!punch || heartbeat != null) return; // kalp atisi zaten sayaci oynatiyor
         movesText.rectTransform.DOKill(true);
         movesText.rectTransform.DOPunchScale(Vector3.one * 0.25f, 0.25f, 6, 0.6f).SetLink(movesText.gameObject);
+    }
+
+    // Juice: son 5 hamlede sayac kalp gibi atar (cift vurus), oyuncu hamlelerin bittigini hisseder.
+    private void Heartbeat(bool on)
+    {
+        if (!on)
+        {
+            if (heartbeat == null) return;
+            heartbeat.Kill();
+            heartbeat = null;
+            movesText.rectTransform.localScale = Vector3.one;
+            return;
+        }
+        if (heartbeat != null) return;
+        RectTransform t = movesText.rectTransform;
+        heartbeat = DOTween.Sequence()
+            .Append(t.DOScale(1.12f, 0.09f).SetEase(Ease.OutQuad))
+            .Append(t.DOScale(1f, 0.09f).SetEase(Ease.InQuad))
+            .Append(t.DOScale(1.08f, 0.08f).SetEase(Ease.OutQuad))
+            .Append(t.DOScale(1f, 0.12f).SetEase(Ease.InQuad))
+            .AppendInterval(0.55f)
+            .SetLoops(-1)
+            .SetLink(movesText.gameObject);
     }
 
     public void SetGoal(int index, int remaining)

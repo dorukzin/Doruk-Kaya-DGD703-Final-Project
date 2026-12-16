@@ -21,6 +21,8 @@ public class MainMenuController : MonoBehaviour
     [Header("Sayfalar ve paneller")]
     [SerializeField] private MenuPager pager;
     [SerializeField] private LevelMap levelMap;
+    [SerializeField] private FameRoadPanel fameRoad;
+    [SerializeField] private StoreItems storeItems;
     [SerializeField] private LevelPopup levelPopup;
     [SerializeField] private LeaderboardPage leaderboard;
     [SerializeField] private ShopMenu shop;
@@ -86,9 +88,11 @@ public class MainMenuController : MonoBehaviour
         if (friends != null) friends.HideInstant();
         if (levelPopup != null) levelPopup.HideInstant();
         if (noLivesPanel != null) noLivesPanel.HideInstant();
+        if (fameRoad != null) fameRoad.HideInstant();
         if (orb != null) orb.gameObject.SetActive(false);
 
         OnlineService.Changed += OnOnlineChanged;
+        PlayerData.NotesChanged += OnNotesChanged;
         OnlineService.EnsureStarted();
 
         pager.JumpTo(returnPage);
@@ -193,7 +197,15 @@ public class MainMenuController : MonoBehaviour
     private void OnDestroy()
     {
         OnlineService.Changed -= OnOnlineChanged;
+        PlayerData.NotesChanged -= OnNotesChanged;
         ShopMenu.Purchased -= OnPurchased;
+    }
+
+    // Sandik / Sohret Yolu notasi: ust sayac hemen guncellenir (magazanin geri sayim animasyonu ustune yazar).
+    private void OnNotesChanged()
+    {
+        if (this == null || walletText == null) return;
+        walletText.text = PlayerData.Notes.ToString();
     }
 
     private void OnOnlineChanged()
@@ -289,7 +301,8 @@ public class MainMenuController : MonoBehaviour
     {
         int current = PlayerData.UnlockedLevel;
         if (levelButtonText != null) levelButtonText.text = Loc.F("LEVEL {0}", current);
-        if (starsText != null) starsText.text = PlayerData.TotalStars + " / " + PuzzleCatalog.Count * 3;
+        // 10.000 bolumde "x / 30000" anlamsiz: sadece toplanan yildiz.
+        if (starsText != null) starsText.text = PlayerData.TotalStars.ToString();
     }
 
     private async void UpdateAdventure()
@@ -368,6 +381,21 @@ public class MainMenuController : MonoBehaviour
     {
         if (noLivesPanel != null) noLivesPanel.Hide();
         if (shop != null) shop.ShowTab(ShopMenu.TabLives);
+        pager.GoTo(PageShop);
+    }
+
+    // Ana ekrandaki SOHRET YOLU baloncugu.
+    public void OpenFameRoad()
+    {
+        if (fameRoad != null) fameRoad.Open();
+    }
+
+    // Plak sayacina dokununca: magazanin MAGAZA sekmesi, en ustte plak paketleri.
+    public void OpenPlateShop()
+    {
+        if (fameRoad != null && fameRoad.IsOpen) fameRoad.Close();
+        if (shop != null) shop.ShowTab(ShopMenu.TabLives);
+        if (storeItems != null) storeItems.ScrollToTop();
         pager.GoTo(PageShop);
     }
 

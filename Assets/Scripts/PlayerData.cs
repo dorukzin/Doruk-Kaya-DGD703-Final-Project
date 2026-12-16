@@ -23,11 +23,15 @@ public static class PlayerData
     // Kasadaki nota (para birimi). Kayit anahtari eski adiyla "Sparks" kalir: birikim kaybolmaz.
     public static int Notes => PlayerPrefs.GetInt(SparksKey, 0);
 
+    // Kasa degisince (sandik, Sohret Yolu, magaza) ekrandaki sayaclar guncellenir.
+    public static event System.Action NotesChanged;
+
     public static void AddNotes(int amount)
     {
         if (amount <= 0) return;
         PlayerPrefs.SetInt(SparksKey, Notes + amount);
         PlayerPrefs.Save();
+        NotesChanged?.Invoke();
     }
 
     public static bool TrySpend(int amount)
@@ -35,6 +39,7 @@ public static class PlayerData
         if (Notes < amount) return false;
         PlayerPrefs.SetInt(SparksKey, Notes - amount);
         PlayerPrefs.Save();
+        NotesChanged?.Invoke();
         return true;
     }
 
@@ -86,7 +91,9 @@ public static class PlayerData
         get
         {
             int total = 0;
-            for (int level = 1; level <= PuzzleCatalog.Count; level++) total += LevelStars(level);
+            // Kilidi acilmamis bolumde yildiz olamaz: 10.000 bolumu tek tek okumaya gerek yok.
+            int last = Mathf.Min(PuzzleCatalog.Count, UnlockedLevel);
+            for (int level = 1; level <= last; level++) total += LevelStars(level);
             return total;
         }
     }

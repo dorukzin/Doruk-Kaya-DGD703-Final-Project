@@ -127,11 +127,29 @@ public static partial class LeaplineSceneBuilder
         art.FindPropertyRelative("Burst").objectReferenceValue = barFillSprite;
         art.FindPropertyRelative("Beam").objectReferenceValue = Kit.FxBeam;
         art.FindPropertyRelative("Ring").objectReferenceValue = ringSprite;
+        art.FindPropertyRelative("SuperPick").objectReferenceValue = Kit.PieceSuperPick;
+        art.FindPropertyRelative("Firework").objectReferenceValue = Kit.PieceFirework;
+        art.FindPropertyRelative("Smoke").objectReferenceValue = Kit.PieceSmoke;
+        art.FindPropertyRelative("Ice1").objectReferenceValue = Kit.TileIce1;
+        art.FindPropertyRelative("Ice2").objectReferenceValue = Kit.TileIce2;
+        art.FindPropertyRelative("Chain").objectReferenceValue = Kit.TileChain;
+        art.FindPropertyRelative("ChainLink").objectReferenceValue = Kit.TileChainLink;
+        art.FindPropertyRelative("Box1").objectReferenceValue = Kit.TileBox1;
+        art.FindPropertyRelative("Box2").objectReferenceValue = Kit.TileBox2;
+        art.FindPropertyRelative("Crate1").objectReferenceValue = Kit.TileCrate1;
+        art.FindPropertyRelative("Crate2").objectReferenceValue = Kit.TileCrate2;
+        art.FindPropertyRelative("Crate3").objectReferenceValue = Kit.TileCrate3;
+        art.FindPropertyRelative("Drum").objectReferenceValue = Kit.TileDrum;
+        art.FindPropertyRelative("Cable").objectReferenceValue = Kit.TileCable;
+        art.FindPropertyRelative("ConveyorArrow").objectReferenceValue = Kit.TileConveyor;
+        art.FindPropertyRelative("Teleport").objectReferenceValue = Kit.TileTeleport;
+        art.FindPropertyRelative("SmokeCloud").objectReferenceValue = Kit.FxSmoke;
         bvSo.ApplyModifiedPropertiesWithoutUndo();
 
         // ---- Mekan adi (ekranin altinda, tahtanin altinda)
         var locationPill = CreateRect("LocationPill", canvas);
         SetRect(locationPill, BottomCenter, BottomCenter, BottomCenter, new Vector2(0f, 70f), new Vector2(560f, 92f));
+        AddSafeArea(locationPill, SafeAreaShift.Mode.Bottom);
         AddSliced(locationPill, Kit.Pill, Color.white, 1.4f);
         var locationText = CreateText("LocationText", "MUSIC SHOP", locationPill, 40f, FontStyles.Normal, Kit.Gold);
         Stretch(locationText.rectTransform, 12f);
@@ -140,6 +158,7 @@ public static partial class LeaplineSceneBuilder
         // ---- Ust panel: [HAMLE] [hedefler + puan cubugu] [pause]
         var hudRoot = CreateRect("PuzzleHud", canvas);
         SetRect(hudRoot, TopCenter, TopCenter, TopCenter, new Vector2(0f, -36f), new Vector2(1030f, 320f));
+        AddSafeArea(hudRoot, SafeAreaShift.Mode.Top);
         AddSliced(hudRoot, Kit.Tile, Color.white, 1.2f);
         var hud = hudRoot.gameObject.AddComponent<PuzzleHud>();
 
@@ -286,6 +305,16 @@ public static partial class LeaplineSceneBuilder
         resultReward.fontSharedMaterial = Kit.FontOutline;
         resultReward.rectTransform.sizeDelta = new Vector2(0f, 74f);
 
+        // Kaybedince: ALTIN PLAK ile +5 hamle (odul satirinin yerinde durur, sadece devam teklifinde gorunur).
+        var plateButton = CreateButton("PlateContinueButton", "+5 MOVES   25", resultWindow, Kit.ButtonGold, 50f);
+        SetRect((RectTransform)plateButton.transform, TopCenter, TopCenter, TopCenter, new Vector2(0f, -360f), new Vector2(600f, 140f));
+        var plateLabel = plateButton.GetComponentInChildren<TextMeshProUGUI>();
+        plateLabel.rectTransform.offsetMin += new Vector2(80f, 0f);
+        var plateIcon = CreateRect("PlateContinueIcon", plateButton.transform);
+        SetRect(plateIcon, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Center, new Vector2(80f, 6f), new Vector2(84f, 84f));
+        AddImage(plateIcon, Kit.IconPlate, Color.white);
+        plateButton.gameObject.SetActive(false);
+
         var buttonRow = CreateRect("ResultButtonRow", resultWindow);
         SetRect(buttonRow, BottomCenter, BottomCenter, BottomCenter, new Vector2(0f, 214f), new Vector2(860f, 156f));
         var buttonLayout = buttonRow.gameObject.AddComponent<HorizontalLayoutGroup>();
@@ -325,6 +354,8 @@ public static partial class LeaplineSceneBuilder
         so.FindProperty("primaryLabel").objectReferenceValue = primaryButton.GetComponentInChildren<TextMeshProUGUI>();
         so.FindProperty("secondaryButton").objectReferenceValue = secondaryButton;
         so.FindProperty("secondaryLabel").objectReferenceValue = secondaryButton.GetComponentInChildren<TextMeshProUGUI>();
+        so.FindProperty("plateButton").objectReferenceValue = plateButton;
+        so.FindProperty("plateLabel").objectReferenceValue = plateLabel;
         so.FindProperty("locationBackground").objectReferenceValue = locationBg;
         SetObjects(so.FindProperty("locationSprites"), new[] { Kit.BgMusicShop, Kit.BgConcertHall });
         so.FindProperty("locationText").objectReferenceValue = locationText;
@@ -336,7 +367,8 @@ public static partial class LeaplineSceneBuilder
         UnityEventTools.AddPersistentListener(pauseMenuButton.onClick, new UnityAction(controller.GoToMainMenu));
         UnityEventTools.AddPersistentListener(settings.BackButton.onClick, new UnityAction(settings.Panel.Hide));
         UnityEventTools.AddPersistentListener(primaryButton.onClick, new UnityAction(controller.PrimaryButton));
-        UnityEventTools.AddPersistentListener(secondaryButton.onClick, new UnityAction(controller.Retry));
+        UnityEventTools.AddPersistentListener(secondaryButton.onClick, new UnityAction(controller.SecondaryButton));
+        UnityEventTools.AddPersistentListener(plateButton.onClick, new UnityAction(controller.ContinueWithPlates));
         UnityEventTools.AddPersistentListener(resultMenuButton.onClick, new UnityAction(controller.GoToMainMenu));
 
         CreateMascotGuide(canvas, manager);

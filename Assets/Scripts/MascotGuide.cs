@@ -63,6 +63,72 @@ public class MascotGuide : MonoBehaviour
                     "Some boxes are behind CURTAINS. You can't move them.",
                     "Make a match right next to a curtain and it opens. Curtains with a rope cross need two hits.",
                 };
+            case "box":
+                return new[]
+                {
+                    "SPEAKER BOXES block the stage. No note can sit on them.",
+                    "Make a match right next to a box to hit it. Boxes with metal corners need two hits.",
+                };
+            case "ice":
+                return new[]
+                {
+                    "Some notes are frozen on ICE. They still move and match like normal.",
+                    "Pop the note sitting on the ice and the ice cracks. Thick ice needs two pops.",
+                };
+            case "chain":
+                return new[]
+                {
+                    "CHAINS lock notes in place. A chained note can't be swapped and doesn't fall.",
+                    "Use the chained note in a match, or blast it, and the chain snaps. The note stays put.",
+                };
+            case "superpick":
+                return new[]
+                {
+                    "Meet the SUPER PICK! Line up 5 notes with 3 more crossing them to make one.",
+                    "Tap it and it clears TWO colors at once. Swap it with a note to clear that color and the most common other one.",
+                };
+            case "firework":
+                return new[]
+                {
+                    "Put 4 notes in a square and you now get a FIREWORK!",
+                    "Tap it and it flies straight to a blocker or a goal note, then blasts it and its 4 neighbours.",
+                };
+            case "smoke":
+                return new[]
+                {
+                    "Make a T shape and you get a SMOKE BOMB!",
+                    "Tap it: it clears the 3x3 notes around it and hits every blocker in a big 5x5 cloud.",
+                };
+            case "crate":
+                return new[]
+                {
+                    "A big ROAD CASE takes up four boxes!",
+                    "Each move, any match touching it knocks off one layer. Three hits and it's gone.",
+                };
+            case "drum":
+                return new[]
+                {
+                    "Watch out for the DRUM! Hit it four times with matches next to it.",
+                    "On the fourth hit it explodes and clears the 3x3 area around it.",
+                };
+            case "cable":
+                return new[]
+                {
+                    "CABLES run between some boxes. You can't swap notes across a cable.",
+                    "Matches and falling notes still go right through, so plan around them.",
+                };
+            case "conveyor":
+                return new[]
+                {
+                    "This stage has a CONVEYOR BELT!",
+                    "After every move, the notes on the belt slide one step along the arrows.",
+                };
+            case "teleport":
+                return new[]
+                {
+                    "Magic BACKSTAGE DOORS! Glowing rings come in pairs.",
+                    "After every move, the notes on the two rings of a pair swap places.",
+                };
             case TabHome:
                 return new[]
                 {
@@ -119,6 +185,14 @@ public class MascotGuide : MonoBehaviour
             case "amp": return "Tap the glowing AMP!";
             case "pick": return "Tap the GOLDEN PICK!";
             case "curtain": return "Swap the glowing notes next to the curtain!";
+            case "box": return "Match next to the box!";
+            case "ice": return "Pop the note on the ice!";
+            case "chain": return "Match with the chained note!";
+            case "superpick": return "Tap the SUPER PICK!";
+            case "firework": return "Tap the FIREWORK!";
+            case "smoke": return "Tap the SMOKE BOMB!";
+            case "crate": return "Match next to the road case!";
+            case "drum": return "Match next to the drum!";
             default: return "Swap the two glowing notes!";
         }
     }

@@ -36,6 +36,8 @@ public static partial class LeaplineUiKit
         TileCurtain1 = Save("UI_Tile_Curtain1", DrawCurtain(false), Vector4.zero);
         TileCurtain2 = Save("UI_Tile_Curtain2", DrawCurtain(true), Vector4.zero);
         FxBeam = Save("UI_Fx_Beam", DrawBeam(), Vector4.zero);
+        BuildObstacleArt();
+        BuildEconomyArt();
     }
 
     private static string ColorName(int i) => new[] { "Red", "Blue", "Green", "Yellow", "Purple", "Orange" }[i];

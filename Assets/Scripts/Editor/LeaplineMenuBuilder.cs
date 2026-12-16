@@ -52,6 +52,7 @@ public static partial class LeaplineSceneBuilder
         Stretch(pagesRoot, 0f);
         pagesRoot.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0f);
         var pagesGroup = pagesRoot.gameObject.AddComponent<CanvasGroup>();
+        AddSafeArea(pagesRoot, SafeAreaShift.Mode.Stretch);
         var strip = CreateRect("PageStrip", pagesRoot);
         SetRect(strip, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(PageWidth * PageNames.Length, 0f));
         var pages = new RectTransform[PageNames.Length];
@@ -70,6 +71,7 @@ public static partial class LeaplineSceneBuilder
         // ---- Ust cubuk
         var topBar = CreateRect("TopBar", canvas);
         SetRect(topBar, new Vector2(0f, 1f), new Vector2(1f, 1f), TopCenter, Vector2.zero, new Vector2(0f, 220f));
+        AddSafeArea(topBar, SafeAreaShift.Mode.Top);
         var settingsButton = CreateIconButton("SettingsButton", topBar, Kit.ButtonDark, Kit.IconGear, 112f, 74f);
         SetRect((RectTransform)settingsButton.transform, TopLeft, TopLeft, TopLeft, new Vector2(36f, -56f), new Vector2(112f, 112f));
         var walletPill = CreateWalletPill("WalletPill", topBar, 48f, out TextMeshProUGUI walletText);
@@ -93,6 +95,10 @@ public static partial class LeaplineSceneBuilder
         var noLivesPanel = CreateNoLivesPanel(canvas, out Button noLivesShop, out Button noLivesClose);
         var friends = CreateFriendsPanel(canvas, manager, out FriendsButtons friendsButtons);
         var settings = CreateSettingsPanel(canvas, manager, true);
+        var account = CreateAccountPanel(canvas, manager);
+        var fameRoad = CreateFameRoadPanel(canvas, manager, out FameButtons fameButtons);
+        var chestPanel = CreateChestPanel(canvas, manager, out _);
+        AddRewardIcons(manager);
 
         // ---- Sayfa icerikleri
         var leaderboard = CreateLeaderboardPage(pages[MainMenuController.PageLeaderboard], out Button[] boardTabs, out Button retryButton);
@@ -101,6 +107,8 @@ public static partial class LeaplineSceneBuilder
         var levelMap = CreateHomePage(pages[MainMenuController.PageHome], levelPopup, out Button levelButton, out TextMeshProUGUI levelText,
             out TextMeshProUGUI starsText, out SkinView marker);
         CreateLivesPill(pages[MainMenuController.PageHome]);
+        var homeGold = CreateGoldPill("HomeGoldPill", pages[MainMenuController.PageHome], TopRight, new Vector2(-24f, -232f), new Vector2(250f, 92f));
+        var fameBubble = CreateFameBubble(pages[MainMenuController.PageHome]);
         var shop = CreateShopPage(pages[MainMenuController.PageShop], manager, walletText, walletPill, marker, menuNeck, menuLanes, out ShopButtons shopButtons);
         CreateStoryPage(pages[MainMenuController.PageSoon], canvas, walletText);
 
@@ -115,10 +123,18 @@ public static partial class LeaplineSceneBuilder
         shopSo.FindProperty("fxLayer").objectReferenceValue = fxLayer;
         shopSo.FindProperty("burstSprite").objectReferenceValue = barFillSprite;
         shopSo.ApplyModifiedPropertiesWithoutUndo();
+        foreach (Object target in new Object[] { shopButtons.Store, chestPanel })
+        {
+            var fxSo = new SerializedObject(target);
+            fxSo.FindProperty("fxLayer").objectReferenceValue = fxLayer;
+            fxSo.ApplyModifiedPropertiesWithoutUndo();
+        }
 
         var so = new SerializedObject(controller);
         so.FindProperty("pager").objectReferenceValue = pager;
         so.FindProperty("levelMap").objectReferenceValue = levelMap;
+        so.FindProperty("fameRoad").objectReferenceValue = fameRoad;
+        so.FindProperty("storeItems").objectReferenceValue = shopButtons.Store;
         so.FindProperty("levelPopup").objectReferenceValue = levelPopup;
         so.FindProperty("leaderboard").objectReferenceValue = leaderboard;
         so.FindProperty("shop").objectReferenceValue = shop;
@@ -175,8 +191,11 @@ public static partial class LeaplineSceneBuilder
         for (int i = 0; i < shopButtons.Tabs.Length; i++)
             UnityEventTools.AddIntPersistentListener(shopButtons.Tabs[i].onClick, new UnityAction<int>(shop.ShowTab), i);
 
-        UnityEventTools.AddPersistentListener(shopButtons.Refill.onClick, new UnityAction(shop.BuyRefill));
-        UnityEventTools.AddPersistentListener(shopButtons.Unlimited.onClick, new UnityAction(shop.BuyUnlimited));
+        UnityEventTools.AddPersistentListener(homeGold.onClick, new UnityAction(controller.OpenPlateShop));
+        UnityEventTools.AddPersistentListener(fameBubble.onClick, new UnityAction(controller.OpenFameRoad));
+        UnityEventTools.AddPersistentListener(fameButtons.Close.onClick, new UnityAction(fameRoad.Close));
+        UnityEventTools.AddPersistentListener(fameButtons.Superstar.onClick, new UnityAction(fameRoad.BuySuperstar));
+        UnityEventTools.AddPersistentListener(fameButtons.Bonus.onClick, new UnityAction(fameRoad.ClaimBonus));
         UnityEventTools.AddPersistentListener(noLivesShop.onClick, new UnityAction(controller.OpenLivesShop));
         UnityEventTools.AddPersistentListener(noLivesClose.onClick, new UnityAction(controller.CloseNoLives));
         UnityEventTools.AddPersistentListener(popupButtons.Play.onClick, new UnityAction(levelPopup.Play));
@@ -187,6 +206,8 @@ public static partial class LeaplineSceneBuilder
         UnityEventTools.AddPersistentListener(friendsButtons.Add.onClick, new UnityAction(friends.AddFriend));
         UnityEventTools.AddPersistentListener(settings.BackButton.onClick, new UnityAction(controller.CloseSettings));
         UnityEventTools.AddPersistentListener(settings.QuitButton.onClick, new UnityAction(controller.Quit));
+
+        UnityEventTools.AddPersistentListener(settings.AccountButton.onClick, new UnityAction(account.Open));
 
         settings.Panel.gameObject.SetActive(false);
         noLivesPanel.gameObject.SetActive(false);
@@ -266,6 +287,7 @@ public static partial class LeaplineSceneBuilder
     {
         var navBar = CreateRect("NavBar", canvas);
         SetRect(navBar, new Vector2(0f, 0f), new Vector2(1f, 0f), BottomCenter, Vector2.zero, new Vector2(0f, NavBarHeight));
+        AddSafeArea(navBar, SafeAreaShift.Mode.Bottom);
         var background = CreateRect("NavBarBackground", navBar);
         Stretch(background, 0f);
         background.offsetMin = new Vector2(-24f, -60f);
@@ -623,9 +645,10 @@ public static partial class LeaplineSceneBuilder
         SkinView menuOrb, GuitarNeck menuNeck, LaneField menuLanes, out ShopButtons buttons)
     {
         buttons = new ShopButtons();
+        StoreItems storeItems;
         AddRibbon(page, "ShopRibbon", "SHOP", new Vector2(0f, -250f), 520f, out _, out _);
 
-        string[] tabNames = { "ORBS", "GUITARS", "LIVES" };
+        string[] tabNames = { "ORBS", "GUITARS", "STORE" };
         string[] tabIds = { "TabOrbsButton", "TabGuitarsButton", "TabLivesButton" };
         var tabBackgrounds = new Image[3];
         var tabLabels = new TextMeshProUGUI[3];
@@ -658,14 +681,10 @@ public static partial class LeaplineSceneBuilder
             guitarCards[i] = CreateGuitarCard(guitarPage, i, guitars.Get(i), ShopCardPosition(i), out buttons.Guitars[i]);
         guitarPage.gameObject.SetActive(false);
 
-        // CANLAR sekmesi: iki genis kart (doldur / 1 saat sinirsiz).
-        var livesPage = CreateRect("LivesCards", page);
-        Stretch(livesPage, 0f);
-        var refillCard = CreateLivesCard(livesPage, "RefillCard", "REFILL LIVES", "ALL 10 LIVES, RIGHT NOW", "10", ShopMenu.RefillPrice,
-            new Vector2(0f, -620f), Kit.ButtonGreen, out buttons.Refill, out TextMeshProUGUI refillLabel);
-        var unlimitedCard = CreateLivesCard(livesPage, "UnlimitedCard", "UNLIMITED LIVES 1 HOUR", "PLAY AS MUCH AS YOU WANT", "\u221E", ShopMenu.UnlimitedPrice,
-            new Vector2(0f, -960f), Kit.ButtonGold, out buttons.Unlimited, out _);
+        // MAGAZA sekmesi (plak ile can, guclendirici, sandik; TL ile plak paketleri ve Superstar).
+        storeItems = CreateStoreList(page, out RectTransform livesPage, out _);
         livesPage.gameObject.SetActive(false);
+        CreateGoldPill("ShopGoldPill", page, TopRight, new Vector2(-24f, -232f), new Vector2(240f, 92f));
 
         var info = CreateText("ShopInfoText", "SPEND YOUR NOTES ON NEW ORBS AND GUITARS", page, 30f, FontStyles.Normal, Kit.Muted);
         SetRect(info.rectTransform, BottomCenter, BottomCenter, BottomCenter, new Vector2(0f, NavBarHeight + 24f), new Vector2(980f, 50f));
@@ -678,10 +697,6 @@ public static partial class LeaplineSceneBuilder
         so.FindProperty("orbPage").objectReferenceValue = orbPage;
         so.FindProperty("guitarPage").objectReferenceValue = guitarPage;
         so.FindProperty("livesPage").objectReferenceValue = livesPage;
-        so.FindProperty("refillCard").objectReferenceValue = refillCard;
-        so.FindProperty("unlimitedCard").objectReferenceValue = unlimitedCard;
-        so.FindProperty("refillButton").objectReferenceValue = buttons.Refill;
-        so.FindProperty("refillLabel").objectReferenceValue = refillLabel;
         SetObjects(so.FindProperty("tabBackgrounds"), tabBackgrounds);
         SetObjects(so.FindProperty("tabLabels"), tabLabels);
         so.FindProperty("tabActiveSprite").objectReferenceValue = Kit.ButtonGold;
@@ -697,6 +712,7 @@ public static partial class LeaplineSceneBuilder
         so.FindProperty("sparkColor").colorValue = Kit.Gold;
         so.FindProperty("denyColor").colorValue = Kit.Hex("#FF6E5E");
         so.ApplyModifiedPropertiesWithoutUndo();
+        buttons.Store = storeItems;
         return shop;
     }
 
@@ -930,7 +946,7 @@ public static partial class LeaplineSceneBuilder
     private static LevelPopup CreateLevelPopup(Transform canvas, GameObject manager, MainMenuController controller, out LevelPopupButtons buttons)
     {
         buttons = new LevelPopupButtons();
-        var panel = CreatePanel(canvas, "LevelPanel", new Vector2(0.06f, 0.22f), new Vector2(0.94f, 0.76f), out RectTransform window);
+        var panel = CreatePanel(canvas, "LevelPanel", new Vector2(0.06f, 0.19f), new Vector2(0.94f, 0.78f), out RectTransform window);
         AddRibbon(window, "LevelRibbon", "LEVEL 1", new Vector2(0f, 34f), 660f, out TextMeshProUGUI title, out Image ribbon);
         buttons.Close = AddCloseButton(window);
 
@@ -980,7 +996,7 @@ public static partial class LeaplineSceneBuilder
         }
 
         var rewardPill = CreateRect("RewardPill", window);
-        SetRect(rewardPill, TopCenter, TopCenter, TopCenter, new Vector2(0f, -640f), new Vector2(250f, 90f));
+        SetRect(rewardPill, TopCenter, TopCenter, Center, new Vector2(330f, -548f), new Vector2(230f, 90f));
         AddSliced(rewardPill, Kit.Pill, Color.white);
         var gem = CreateRect("RewardIcon", rewardPill);
         SetRect(gem, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Center, new Vector2(44f, 2f), new Vector2(68f, 68f));
@@ -990,6 +1006,8 @@ public static partial class LeaplineSceneBuilder
         Stretch(reward.rectTransform, 0f);
         reward.rectTransform.offsetMin = new Vector2(80f, 0f);
         reward.rectTransform.offsetMax = new Vector2(-12f, 4f);
+
+        var picker = CreateBoosterPicker(window, manager, out _);
 
         buttons.Play = CreateButton("LevelPlayButton", "PLAY", window, Kit.ButtonGreen, 80f);
         SetRect((RectTransform)buttons.Play.transform, BottomCenter, BottomCenter, BottomCenter, new Vector2(0f, 56f), new Vector2(540f, 166f));
@@ -1010,6 +1028,7 @@ public static partial class LeaplineSceneBuilder
         so.FindProperty("starFull").objectReferenceValue = Kit.IconStar;
         so.FindProperty("starEmpty").objectReferenceValue = Kit.IconStarEmpty;
         so.FindProperty("reward").objectReferenceValue = reward;
+        so.FindProperty("boosters").objectReferenceValue = picker;
         so.ApplyModifiedPropertiesWithoutUndo();
 
         panel.gameObject.SetActive(false);
@@ -1245,6 +1264,68 @@ public static partial class LeaplineSceneBuilder
         scroll.content = content;
         scroll.viewport = viewport;
         return viewport;
+    }
+
+    // HESAP paneli: kullanici adi + sifre ile bulut yedegi (AccountPanel). Ayarlar panelinin ustunde acilir.
+    private static AccountPanel CreateAccountPanel(Transform canvas, GameObject manager)
+    {
+        var panel = CreatePanel(canvas, "AccountPanel", new Vector2(0.04f, 0.18f), new Vector2(0.96f, 0.82f), out RectTransform window);
+        AddRibbon(window, "AccountRibbon", "ACCOUNT", new Vector2(0f, 34f), 660f, out _, out _);
+
+        var info = CreateText("AccountInfo", "", window, 40f, FontStyles.Normal, Kit.Cream);
+        info.alignment = TextAlignmentOptions.Center;
+        info.textWrappingMode = TextWrappingModes.Normal;
+        SetRect(info.rectTransform, TopCenter, TopCenter, TopCenter, new Vector2(0f, -120f), new Vector2(860f, 220f));
+
+        var username = CreateInputField("UsernameInput", window, "USERNAME", 20, false);
+        SetRect((RectTransform)username.transform, TopCenter, TopCenter, TopCenter, new Vector2(0f, -370f), new Vector2(820f, 120f));
+        var password = CreateInputField("PasswordInput", window, "PASSWORD", 30, false);
+        password.contentType = TMP_InputField.ContentType.Password;
+        SetRect((RectTransform)password.transform, TopCenter, TopCenter, TopCenter, new Vector2(0f, -510f), new Vector2(820f, 120f));
+
+        var rules = CreateText("PasswordRules", "PASSWORD: 8+ CHARACTERS WITH A-Z, a-z, 0-9 AND A SYMBOL", window, 30f, FontStyles.Normal, Kit.Muted);
+        rules.alignment = TextAlignmentOptions.Center;
+        SetRect(rules.rectTransform, TopCenter, TopCenter, TopCenter, new Vector2(0f, -640f), new Vector2(860f, 50f));
+
+        var create = CreateButton("CreateAccountButton", "CREATE ACCOUNT", window, Kit.ButtonGreen, 44f);
+        SetRect((RectTransform)create.transform, TopCenter, TopCenter, TopCenter, new Vector2(-215f, -720f), new Vector2(410f, 130f));
+        var signIn = CreateButton("SignInButton", "SIGN IN", window, Kit.ButtonBlue, 44f);
+        SetRect((RectTransform)signIn.transform, TopCenter, TopCenter, TopCenter, new Vector2(215f, -720f), new Vector2(410f, 130f));
+
+        var backup = CreateButton("BackupButton", "BACK UP NOW", window, Kit.ButtonGreen, 44f);
+        SetRect((RectTransform)backup.transform, TopCenter, TopCenter, TopCenter, new Vector2(0f, -400f), new Vector2(560f, 130f));
+        var delete = CreateButton("DeleteAccountButton", "DELETE ACCOUNT", window, Kit.ButtonRed, 44f);
+        SetRect((RectTransform)delete.transform, TopCenter, TopCenter, TopCenter, new Vector2(0f, -560f), new Vector2(560f, 130f));
+
+        var status = CreateText("AccountStatus", "", window, 36f, FontStyles.Normal, Kit.Cream);
+        status.alignment = TextAlignmentOptions.Center;
+        status.textWrappingMode = TextWrappingModes.Normal;
+        SetRect(status.rectTransform, BottomCenter, BottomCenter, BottomCenter, new Vector2(0f, 210f), new Vector2(860f, 110f));
+
+        var close = CreateButton("AccountCloseButton", "BACK", window, Kit.ButtonGreen, 58f);
+        SetRect((RectTransform)close.transform, BottomCenter, BottomCenter, BottomCenter, new Vector2(0f, 56f), new Vector2(440f, 140f));
+
+        var account = manager.AddComponent<AccountPanel>();
+        var so = new SerializedObject(account);
+        so.FindProperty("panel").objectReferenceValue = panel;
+        so.FindProperty("info").objectReferenceValue = info;
+        so.FindProperty("status").objectReferenceValue = status;
+        so.FindProperty("usernameInput").objectReferenceValue = username;
+        so.FindProperty("passwordInput").objectReferenceValue = password;
+        so.FindProperty("createButton").objectReferenceValue = create;
+        so.FindProperty("signInButton").objectReferenceValue = signIn;
+        so.FindProperty("backupButton").objectReferenceValue = backup;
+        so.FindProperty("deleteButton").objectReferenceValue = delete;
+        so.FindProperty("deleteLabel").objectReferenceValue = delete.GetComponentInChildren<TextMeshProUGUI>();
+        so.ApplyModifiedPropertiesWithoutUndo();
+
+        UnityEventTools.AddPersistentListener(create.onClick, new UnityAction(account.CreateAccount));
+        UnityEventTools.AddPersistentListener(signIn.onClick, new UnityAction(account.SignIn));
+        UnityEventTools.AddPersistentListener(backup.onClick, new UnityAction(account.BackupNow));
+        UnityEventTools.AddPersistentListener(delete.onClick, new UnityAction(account.DeleteAccount));
+        UnityEventTools.AddPersistentListener(close.onClick, new UnityAction(account.Close));
+        panel.gameObject.SetActive(false);
+        return account;
     }
 
     // Yazi kutusu (TMP_InputField): gomulu kutu, soluk ipucu yazisi, krem yazi.

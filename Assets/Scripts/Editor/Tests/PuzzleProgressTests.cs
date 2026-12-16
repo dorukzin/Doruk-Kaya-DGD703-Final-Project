@@ -166,4 +166,15 @@ public class PuzzleProgressTests
         pr.AddFinaleClears(Step(2, 0, 0));
         Assert.AreEqual(5, pr.FinaleNotes);
     }
+
+    [Test]
+    public void AddMoves_ContinuesALostLevel()
+    {
+        var pr = new PuzzleProgress(Level(1, new PuzzleGoal { Type = GoalType.Collect, Color = 0, Amount = 3 }));
+        pr.UseMove();
+        Assert.IsTrue(pr.IsLost);
+        pr.AddMoves(AdRules.ContinueMoves);
+        Assert.AreEqual(5, pr.MovesLeft);
+        Assert.IsFalse(pr.IsLost);
+    }
 }

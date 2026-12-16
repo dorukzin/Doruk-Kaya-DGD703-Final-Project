@@ -33,24 +33,30 @@ public static partial class LeaplineSceneBuilder
         Stretch(field, 0f);
         field.offsetMin = new Vector2(24f, KeyboardHeight + 20f);
         field.offsetMax = new Vector2(-24f, -330f);
+        AddSafeArea(field, SafeAreaShift.Mode.Stretch);
         var keyboard = CreateRect("Keyboard", canvas);
         SetRect(keyboard, new Vector2(0f, 0f), new Vector2(1f, 0f), BottomCenter, Vector2.zero, new Vector2(-24f, KeyboardHeight));
+        AddSafeArea(keyboard, SafeAreaShift.Mode.Bottom);
         var keyboardBack = AddImage(keyboard, null, new Color(0.16f, 0.07f, 0.04f, 0.95f));
         keyboardBack.raycastTarget = false;
 
         // ---- Ust bilgi
         var back = CreateButton("BackButton", "X", canvas, Kit.ButtonDark, 54f);
         SetRect((RectTransform)back.transform, TopLeft, TopLeft, TopLeft, new Vector2(30f, -60f), new Vector2(120f, 120f));
+        AddSafeArea(back, SafeAreaShift.Mode.Top);
         var title = CreateText("TitleText", "ACT 1", canvas, 52f, FontStyles.Normal, Kit.Gold);
         title.fontSharedMaterial = Kit.FontOutline;
         AutoSize(title, 28f);
         SetRect(title.rectTransform, TopCenter, TopCenter, TopCenter, new Vector2(40f, -64f), new Vector2(760f, 90f));
+        AddSafeArea(title, SafeAreaShift.Mode.Top);
         var miss = CreateText("MissText", "MISSES 0/5", canvas, 38f, FontStyles.Normal, Kit.Cream);
         miss.fontSharedMaterial = Kit.FontOutline;
         AutoSize(miss, 22f);
         SetRect(miss.rectTransform, TopCenter, TopCenter, TopCenter, new Vector2(40f, -160f), new Vector2(760f, 60f));
+        AddSafeArea(miss, SafeAreaShift.Mode.Top);
         var progressBack = CreateRect("Progress", canvas);
         SetRect(progressBack, TopCenter, TopCenter, TopCenter, new Vector2(0f, -240f), new Vector2(940f, 26f));
+        AddSafeArea(progressBack, SafeAreaShift.Mode.Top);
         AddImage(progressBack, barFillSprite, new Color(0f, 0f, 0f, 0.5f));
         var progressFillRt = CreateRect("ProgressFill", progressBack);
         Stretch(progressFillRt, 4f);

@@ -20,7 +20,11 @@ public struct GridPos : IEquatable<GridPos>
     public override string ToString() => "(" + X + "," + Y + ")";
 }
 
-public enum Special { None, SpeakerRow, SpeakerColumn, Amp, Pick }
+public enum Special { None, SpeakerRow, SpeakerColumn, Amp, Pick, SuperPick, Firework, Smoke }
+
+// Bolumle acilan yeni guclendirmeler (acik degilse eski kurallar: 5+3 -> Pena, kare -> Amfi, T -> Amfi).
+[Flags]
+public enum SpecialUnlock { None = 0, SuperPick = 1, Firework = 2, Smoke = 4 }
 
 public struct Piece
 {
@@ -44,7 +48,7 @@ public class MatchGroup
     public int Color;
 }
 
-public enum ClearReason { Match, Speaker, Amp, Pick, Combo }
+public enum ClearReason { Match, Speaker, Amp, Pick, Combo, Firework, Smoke }
 
 // Bir zincir halkasi: gorunum bunu sirayla canlandirir.
 public class ResolveStep
@@ -54,7 +58,24 @@ public class ResolveStep
     public List<(GridPos from, GridPos to)> Falls = new List<(GridPos, GridPos)>();
     public List<(GridPos pos, Piece piece)> Spawned = new List<(GridPos, Piece)>();
     public List<(GridPos pos, int left)> CurtainHits = new List<(GridPos, int)>(); // left = kalan kat
+    public List<(GridPos pos, int left)> IceHits = new List<(GridPos, int)>();      // left = kalan buz kati
+    public List<GridPos> ChainBreaks = new List<GridPos>();
+    public List<(int id, int left)> BlockHits = new List<(int, int)>();            // left = kalan can
+    public List<Block> BlockGone = new List<Block>();
+    public List<(GridPos from, GridPos to)> Moves = new List<(GridPos, GridPos)>(); // bant / teleport kaymasi
+    public List<(GridPos from, GridPos to)> Flights = new List<(GridPos, GridPos)>(); // havai fisek ucusu
     public int Combo;
+}
+
+// Hucrede tas yerine duran engel (tek ya da cok hucreli). Tek can sayaci vardir.
+public enum BlockType { Box, Crate, Drum }
+
+public class Block
+{
+    public int Id;
+    public BlockType Type;
+    public int Hp;
+    public List<GridPos> Cells = new List<GridPos>();
 }
 
 public class SwapResult

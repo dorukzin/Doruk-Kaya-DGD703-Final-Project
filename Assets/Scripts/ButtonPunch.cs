@@ -3,10 +3,11 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-// Juice: buton tiklaninca "punch" yapar, ustune gelince hafifce buyur.
+// Juice: parmakla basinca jole gibi ezilir (genis-basik), birakinca yaylanip "punch" yapar.
+// Farede ustune gelince hafifce buyur (dokunmatikte buyume yok, ezilme var).
 // Herhangi bir Button'a eklemek yeterli; OnClick baglantilarini bozmaz.
 [RequireComponent(typeof(Button))]
-public class ButtonPunch : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+public class ButtonPunch : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler, IPointerUpHandler
 {
     [SerializeField] private float punchStrength = 0.18f;
     [SerializeField] private float punchDuration = 0.3f;
@@ -39,14 +40,37 @@ public class ButtonPunch : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
             .SetLink(gameObject);
     }
 
+    public void OnPointerDown(PointerEventData eventData)
+    {
+        if (!button.interactable) return;
+        transform.DOKill();
+        transform.DOScale(Vector3.Scale(baseScale, new Vector3(1.07f, 0.9f, 1f)), 0.08f)
+            .SetEase(Ease.OutQuad)
+            .SetUpdate(true)
+            .SetLink(gameObject);
+    }
+
+    // Tiklama olursa Punch zaten olcegi sifirlayip oynatir; parmak disari kayarsa buton geri esner.
+    public void OnPointerUp(PointerEventData eventData)
+    {
+        transform.DOKill();
+        transform.DOScale(baseScale, 0.22f)
+            .SetEase(Ease.OutBack)
+            .SetUpdate(true)
+            .SetLink(gameObject);
+    }
+
     public void OnPointerEnter(PointerEventData eventData)
     {
         if (!button.interactable) return;
+        if (eventData.pointerId >= 0) return; // dokunmatik: parmak "ustune gelmez", basar
         ScaleTo(baseScale * hoverScale);
     }
 
     public void OnPointerExit(PointerEventData eventData)
     {
+        // Dokunmatikte Exit parmak kalkinca gelir; tiklama punch'ini yarida kesmesin.
+        if (eventData.pointerId >= 0) return;
         ScaleTo(baseScale);
     }
 

@@ -22,6 +22,8 @@ public class LevelPopup : MonoBehaviour
     [SerializeField] private Sprite starFull;
     [SerializeField] private Sprite starEmpty;
     [SerializeField] private TextMeshProUGUI reward;
+    [Tooltip("Bolum oncesi guclendirici secimi (Super Pena, Havai Fisek, Duman).")]
+    [SerializeField] private BoosterPicker boosters;
 
     private readonly List<GameObject> tags = new List<GameObject>();
     private int level;
@@ -64,6 +66,9 @@ public class LevelPopup : MonoBehaviour
         int bonus = PlayerData.IsLevelCleared(level) ? PuzzleLevel.ReplayReward : data.Reward;
         reward.text = "+" + bonus;
 
+        Boosters.ClearSelection();
+        if (boosters != null) boosters.Refresh();
+
         AudioManager.Play(Sfx.Click, 1.2f, 0.6f);
         panel.Open();
     }
@@ -77,6 +82,7 @@ public class LevelPopup : MonoBehaviour
 
     public void Close()
     {
+        Boosters.ClearSelection();
         panel.Hide();
     }
 

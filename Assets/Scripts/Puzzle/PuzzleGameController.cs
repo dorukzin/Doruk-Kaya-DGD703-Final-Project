@@ -9,7 +9,8 @@ using UnityEngine.UI;
 // NORMAL mod eslestirme bolumu: tahtayi kurar, hamleleri isler, kazanma/kaybetme ve sonuc paneli.
 public class PuzzleGameController : MonoBehaviour
 {
-    private enum State { Intro, Playing, Finale, Over }
+    private enum State { Intro, Playing, Finale, Offer, Over }
+    private enum PrimaryAction { Next, Retry, Continue }
 
     private const float ClickDelay = 0.12f;
 
@@ -33,6 +34,9 @@ public class PuzzleGameController : MonoBehaviour
     [SerializeField] private TextMeshProUGUI primaryLabel;
     [SerializeField] private Button secondaryButton;
     [SerializeField] private TextMeshProUGUI secondaryLabel;
+    [Tooltip("Kaybedince ALTIN PLAK ile +5 hamle (25, 40, sonra 60).")]
+    [SerializeField] private Button plateButton;
+    [SerializeField] private TextMeshProUGUI plateLabel;
     [Header("Mekan")]
     [SerializeField] private Image locationBackground;
     [SerializeField] private Sprite[] locationSprites;
@@ -44,7 +48,9 @@ public class PuzzleGameController : MonoBehaviour
     private State state = State.Intro;
     private bool moved;
     private bool isLeaving;
-    private bool primaryIsNext;
+    private PrimaryAction primaryAction;
+    private int continuesUsed;
+    private int plateContinues;
 
     private void Start()
     {
@@ -54,6 +60,7 @@ public class PuzzleGameController : MonoBehaviour
         board = level.CreateBoard(System.Environment.TickCount);
         progress = new PuzzleProgress(level);
         UpdateGoalColors();
+        PlaceBoosters();
         view.Build(board);
         view.InputEnabled = false;
         view.SwapRequested += OnSwap;
@@ -115,7 +122,8 @@ public class PuzzleGameController : MonoBehaviour
     // Yeni ogeyi tahtaya koyar ve oyuncuya bir kez yaptirir (hamle sayilmaz). Kurulamazsa false.
     private bool StartPractice(string key)
     {
-        Special special = key == "speaker" ? Special.SpeakerRow : key == "amp" ? Special.Amp : key == "pick" ? Special.Pick : Special.None;
+        Special special = key == "speaker" ? Special.SpeakerRow : key == "amp" ? Special.Amp : key == "pick" ? Special.Pick
+            : key == "superpick" ? Special.SuperPick : key == "firework" ? Special.Firework : key == "smoke" ? Special.Smoke : Special.None;
         if (special != Special.None)
         {
             GridPos? spot = PracticeSpot();
@@ -127,12 +135,13 @@ public class PuzzleGameController : MonoBehaviour
         else
         {
             (GridPos a, GridPos b)? move = null;
-            if (key == "curtain")
+            System.Func<GridPos, bool> target = PracticeTarget(key, out bool neighbors);
+            if (target != null)
             {
-                for (int i = 0; i < 40 && !(move = board.FindCurtainMove()).HasValue; i++) board.Reroll();
+                for (int i = 0; i < 40 && !(move = board.FindMoveTouching(target, neighbors)).HasValue; i++) board.Reroll();
                 view.SyncAll();
             }
-            else move = board.FindHint();
+            if (!move.HasValue) move = board.FindHint();
             if (!move.HasValue) return false;
             view.GuideSwap(move.Value.a, move.Value.b);
         }
@@ -140,6 +149,41 @@ public class PuzzleGameController : MonoBehaviour
         guide.ShowTip(MascotGuide.PracticeTip(key));
         view.InputEnabled = true;
         return true;
+    }
+
+    // Engel ogreticisinde parlatilacak hamlenin degmesi gereken hucreler (yoksa herhangi bir hamle).
+    private System.Func<GridPos, bool> PracticeTarget(string key, out bool neighbors)
+    {
+        neighbors = true;
+        switch (key)
+        {
+            case "curtain": return p => board.CurtainAt(p) > 0;
+            case "box":
+            case "crate":
+            case "drum": return p => board.BlockAt(p) != null;
+            case "ice": neighbors = false; return p => board.IceAt(p) > 0;
+            case "chain": neighbors = false; return p => board.ChainAt(p);
+            default: return null;
+        }
+    }
+
+    // Bolum oncesi secilen guclendiriciler (envanterden duser) rastgele duz taslarin yerine konur.
+    private void PlaceBoosters()
+    {
+        foreach (Special special in Boosters.TakeSelected())
+        {
+            var spots = new List<GridPos>();
+            for (int x = 0; x < board.Width; x++)
+                for (int y = 0; y < board.Height; y++)
+                {
+                    var p = new GridPos(x, y);
+                    Piece piece = board.Get(p);
+                    if (board.IsPlayable(p) && board.CurtainAt(p) == 0 && !board.ChainAt(p) && board.BlockAt(p) == null &&
+                        !piece.IsEmpty && !piece.IsSpecial) spots.Add(p);
+                }
+            if (spots.Count == 0) return;
+            board.SetPiece(spots[Random.Range(0, spots.Count)], new Piece(-1, special));
+        }
     }
 
     // Ortaya yakin, perdesiz, duz bir tas.
@@ -153,7 +197,7 @@ public class PuzzleGameController : MonoBehaviour
             {
                 var p = new GridPos(x, y);
                 Piece piece = board.Get(p);
-                if (!board.IsPlayable(p) || board.CurtainAt(p) > 0 || piece.IsEmpty || piece.IsSpecial) continue;
+                if (!board.IsPlayable(p) || board.CurtainAt(p) > 0 || board.ChainAt(p) || piece.IsEmpty || piece.IsSpecial) continue;
                 float d = (new Vector2(x, y) - center).sqrMagnitude;
                 if (d < bestD) { bestD = d; best = p; }
             }
@@ -199,7 +243,8 @@ public class PuzzleGameController : MonoBehaviour
         int level = step.Combo - 1;
         if (step.Cleared.Count >= 10) level++;
         if (step.Cleared.Count >= 20) level++;
-        foreach (var c in step.Created) if (c.piece.Special == Special.Pick) level = Mathf.Max(level, 4);
+        foreach (var c in step.Created)
+            if (c.piece.Special == Special.Pick || c.piece.Special == Special.SuperPick) level = Mathf.Max(level, 4);
         if (level < 1 || bannerText == null) return;
         ComboCallout.Show(bannerText, level, new Vector2(Random.Range(-60f, 60f), Random.Range(-20f, 40f)));
         AudioManager.Play(Sfx.Go, 0.9f + 0.08f * Mathf.Min(level, 6), 0.5f);
@@ -219,7 +264,10 @@ public class PuzzleGameController : MonoBehaviour
         if (PlayerPrefs.GetInt(key, 0) == 1) return;
         PlayerPrefs.SetInt(key, 1);
         PlayerPrefs.Save();
-        string tip = s == Special.Pick ? "You made a GOLDEN PICK! Tap it to clear a goal color."
+        string tip = s == Special.SuperPick ? "You made a SUPER PICK! Tap it to clear two colors."
+            : s == Special.Firework ? "You made a FIREWORK! Tap it and it flies to a target."
+            : s == Special.Smoke ? "You made a SMOKE BOMB! Tap it to hit blockers all around."
+            : s == Special.Pick ? "You made a GOLDEN PICK! Tap it to clear a goal color."
             : s == Special.Amp ? "You made an AMP! Tap it to blast the notes around it."
             : "You made a SPEAKER! Tap it to clear a whole line.";
         guide.ShowTip(tip);
@@ -269,7 +317,7 @@ public class PuzzleGameController : MonoBehaviour
         }
         if (progress.IsLost)
         {
-            Lose();
+            OfferContinue();
             return;
         }
         if (!board.HasPossibleMove())
@@ -400,10 +448,13 @@ public class PuzzleGameController : MonoBehaviour
         int reward = firstClear ? level.Reward : PuzzleLevel.ReplayReward;
         int finaleNotes = progress.FinaleNotes;
         PlayerData.AddNotes(reward + finaleNotes);
+        int sp = Fame.AddResult(true, stars);
+        Ads.LevelCompleted();
 
         resultTitle.text = Loc.F("LEVEL {0} CLEAR!", level.Number);
-        resultInfo.text = Loc.F("LEVEL {0}", level.Number) + "  \u2022  " + Loc.T(level.Title);
+        resultInfo.text = Loc.F("LEVEL {0}", level.Number) + "  \u2022  " + Loc.T(level.Title) + "  \u2022  " + Loc.F("+{0} SP", sp);
         resultScore.text = progress.Score.ToString();
+        if (plateButton != null) plateButton.gameObject.SetActive(false);
         resultReward.text = "+" + (reward + finaleNotes) + "     " + Loc.F("TOTAL {0}", PlayerData.Notes);
         rewardRow.SetActive(true);
         starRow.SetActive(true);
@@ -417,7 +468,7 @@ public class PuzzleGameController : MonoBehaviour
         }
 
         bool hasNext = level.Number < PuzzleCatalog.Count;
-        primaryIsNext = true;
+        primaryAction = PrimaryAction.Next;
         primaryLabel.text = Loc.T("NEXT");
         primaryButton.gameObject.SetActive(hasNext && Lives.CanPlay);
         secondaryLabel.text = Loc.T("REPLAY");
@@ -431,20 +482,104 @@ public class PuzzleGameController : MonoBehaviour
         state = State.Over;
         view.InputEnabled = false;
         Lives.Lose();
+        int sp = Fame.AddResult(false, 0);
         AudioManager.Play(Sfx.GameOver, 1f, 1f);
+        if (plateButton != null) plateButton.gameObject.SetActive(false);
 
         resultTitle.text = Loc.T("OUT OF MOVES");
         resultInfo.text = Loc.F("LEVEL {0}", level.Number) + "  \u2022  " +
-            (Lives.IsUnlimited ? Loc.T("UNLIMITED LIVES") : Loc.F("LIVES LEFT {0}", Lives.Count));
+            (Lives.IsUnlimited ? Loc.T("UNLIMITED LIVES") : Loc.F("LIVES LEFT {0}", Lives.Count)) + "  \u2022  " + Loc.F("+{0} SP", sp);
         resultScore.text = progress.Score.ToString();
         rewardRow.SetActive(false);
         starRow.SetActive(false);
-        primaryIsNext = false;
+        primaryAction = PrimaryAction.Retry;
         primaryLabel.text = Loc.T("RETRY");
         primaryButton.gameObject.SetActive(Lives.CanPlay);
         secondaryButton.gameObject.SetActive(false);
         ShowBanner("OUT OF MOVES");
         DOVirtual.DelayedCall(0.9f, () => resultPanel.Open()).SetLink(gameObject);
+    }
+
+    // Hamle bitti: reklam izleyip +5 hamle (denemede en fazla 2 kez), ALTIN PLAK ile +5 hamle (25, 40, 60...)
+    // ya da pes et (can gider).
+    private void OfferContinue()
+    {
+        state = State.Offer;
+        view.InputEnabled = false;
+        AudioManager.Play(Sfx.Deny, 1f, 1f);
+
+        bool adLeft = AdRules.CanContinue(continuesUsed);
+        resultTitle.text = Loc.T("OUT OF MOVES");
+        resultInfo.text = Loc.F("KEEP PLAYING WITH +{0} MOVES", AdRules.ContinueMoves);
+        resultScore.text = progress.Score.ToString();
+        rewardRow.SetActive(false);
+        starRow.SetActive(false);
+        primaryAction = PrimaryAction.Continue;
+        primaryLabel.text = Loc.T("AD") + "  " + Loc.F("+{0} MOVES", AdRules.ContinueMoves);
+        primaryButton.gameObject.SetActive(adLeft);
+        if (plateButton != null)
+        {
+            plateButton.gameObject.SetActive(true);
+            if (plateLabel != null)
+                plateLabel.text = Loc.F("+{0} MOVES", AdRules.ContinueMoves) + "   " + GoldRules.ContinuePrice(plateContinues);
+        }
+        secondaryLabel.text = Loc.T("GIVE UP");
+        secondaryButton.gameObject.SetActive(true);
+        ShowBanner("OUT OF MOVES");
+        DOVirtual.DelayedCall(0.9f, () => resultPanel.Open()).SetLink(gameObject);
+    }
+
+    private void ContinueWithAd()
+    {
+        if (state != State.Offer || Ads.Showing) return;
+        Ads.ShowRewarded(watched =>
+        {
+            if (this == null || state != State.Offer) return;
+            if (!watched) { ShowBanner("AD NOT READY"); return; }
+            continuesUsed++;
+            progress.AddMoves(AdRules.ContinueMoves);
+            hud.SetMoves(progress.MovesLeft, true);
+            resultPanel.Close(() =>
+            {
+                state = State.Playing;
+                view.InputEnabled = true;
+                ShowBanner(Loc.F("+{0} MOVES", AdRules.ContinueMoves));
+            });
+        });
+    }
+
+    // Plak butonu: fiyat oyun basina artar; yetmezse buton sallanir.
+    public void ContinueWithPlates()
+    {
+        if (state != State.Offer) return;
+        int price = GoldRules.ContinuePrice(plateContinues);
+        if (!GoldWallet.TrySpend(price))
+        {
+            AudioManager.Play(Sfx.Deny);
+            // Uyari sonuc panelinin ustunde, bilgi satirinda: kac plak oldugu da yazar.
+            resultInfo.text = Loc.F("NOT ENOUGH GOLD RECORDS ({0})", GoldWallet.Plates);
+            resultInfo.DOKill(true);
+            Color baseColor = resultInfo.color;
+            resultInfo.color = new Color(1f, 0.43f, 0.37f);
+            resultInfo.DOColor(baseColor, 1.2f).SetUpdate(true).SetLink(resultInfo.gameObject);
+            if (plateButton != null)
+            {
+                var rt = (RectTransform)plateButton.transform;
+                rt.DOKill(true);
+                rt.DOShakeAnchorPos(0.3f, new Vector2(16f, 0f), 18).SetUpdate(true).SetLink(rt.gameObject);
+            }
+            return;
+        }
+        plateContinues++;
+        AudioManager.Play(Sfx.Buy);
+        progress.AddMoves(AdRules.ContinueMoves);
+        hud.SetMoves(progress.MovesLeft, true);
+        resultPanel.Close(() =>
+        {
+            state = State.Playing;
+            view.InputEnabled = true;
+            ShowBanner(Loc.F("+{0} MOVES", AdRules.ContinueMoves));
+        });
     }
 
     private void ShowBanner(string key)
@@ -505,8 +640,16 @@ public class PuzzleGameController : MonoBehaviour
 
     public void PrimaryButton()
     {
-        if (primaryIsNext) Next();
+        if (primaryAction == PrimaryAction.Continue) ContinueWithAd();
+        else if (primaryAction == PrimaryAction.Next) Next();
         else Retry();
+    }
+
+    // Ikinci buton: devam teklifinde "PES ET" (bolum kaybedilir), sonucta "TEKRAR OYNA".
+    public void SecondaryButton()
+    {
+        if (state == State.Offer) { resultPanel.Close(Lose); return; }
+        Retry();
     }
 
     public void Retry()
@@ -525,6 +668,8 @@ public class PuzzleGameController : MonoBehaviour
     public void GoToMainMenu()
     {
         if (state != State.Over && !isLeaving && progress.LeavingCostsLife(moved)) Lives.Lose();
+        // Devam teklifindeyken cikmak da bir kayiptir: Sohret Yolu kayip SP'si verilir.
+        if (state == State.Offer && !isLeaving) Fame.AddResult(false, 0);
         LeaveTo("MainMenu");
     }
 
@@ -532,10 +677,11 @@ public class PuzzleGameController : MonoBehaviour
     {
         if (isLeaving) return;
         isLeaving = true;
-        DOVirtual.DelayedCall(ClickDelay, () =>
+        // Her 10 bitirilen bolumde bir zorunlu reklam, sahne degismeden once.
+        DOVirtual.DelayedCall(ClickDelay, () => Ads.ShowInterstitialIfDue(() =>
         {
             Time.timeScale = 1f;
             SceneManager.LoadScene(sceneName);
-        }, true);
+        }), true);
     }
 }

@@ -47,7 +47,9 @@ public static class Lives
 
     public static void Lose() => Save(LivesClock.Lose(Load(), Now));
     public static void RefillAll() => Save(LivesClock.RefillAll(Load()));
-    public static void AddUnlimitedHour() => Save(LivesClock.AddUnlimited(Load(), Now, TimeSpan.FromHours(1)));
+    public static void Add(int n) => Save(LivesClock.Add(Load(), n, Now));
+    public static void AddUnlimitedHour() => AddUnlimited(TimeSpan.FromHours(1));
+    public static void AddUnlimited(TimeSpan duration) => Save(LivesClock.AddUnlimited(Load(), Now, duration));
 
     // Test araci: canlari sifirlar.
     public static void EmptyForTest()

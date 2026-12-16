@@ -687,7 +687,9 @@ public class GameManager : MonoBehaviour
         if (slot < free.Count && Random.value < sparkChance)
         {
             int pick = slot;
-            int from = lastNoteLane >= 0 ? lastNoteLane : player.Lane;
+            // Isinmada nota hep topun teline gelir (tel sayisi degisse bile kaymaz); sonra bir oncekine yakin.
+            bool warm = elapsed < AdventureWarmup;
+            int from = warm || lastNoteLane < 0 || lastNoteLane >= count ? player.Lane : lastNoteLane;
             int reach = elapsed < AdventureWarmup ? 0 : elapsed < AdventureWarmup * 2f ? 1 : 2;
             int best = int.MaxValue;
             for (int k = slot; k < free.Count; k++)
@@ -962,11 +964,12 @@ public class GameManager : MonoBehaviour
         lanes.Pluck(item.Lane, gold ? 14f : 7f);
         Color burstColor = gold ? sparkColor : NoteColor(item.Lane);
         if (gold) ShowBanner("GOLD NOTE +5", sparkColor);
-        // Seri: her 10 notada bir kombo yazisi (GOOD! -> GREAT! -> ... -> INCREDIBLE!), oyuncu topunun ustunde.
+        // Seri: her 10 notada bir kombo yazisi (GOOD! -> GREAT! -> ... -> INCREDIBLE!), ekranin ust kisminda:
+        // gelen notalari ve yolu kapatmaz (banner'in da ustunde, ust bilginin hemen altinda).
         if (combo > 0 && combo % StreakStep == 0 && bannerText != null)
         {
             int streakLevel = combo / StreakStep;
-            ComboCallout.Show(bannerText, streakLevel, new Vector2(Random.Range(-40f, 40f), -260f));
+            ComboCallout.Show(bannerText, streakLevel, new Vector2(Random.Range(-40f, 40f), 160f));
             UIBurst.Spawn(fxLayer, player.Position, burstSprite, sparkColor, 16, 240f);
             AudioManager.Play(Sfx.Go, 0.9f + 0.08f * Mathf.Min(streakLevel, 6), 0.5f);
         }

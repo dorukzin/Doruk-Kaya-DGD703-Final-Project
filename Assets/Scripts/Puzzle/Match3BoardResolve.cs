@@ -14,7 +14,7 @@ public partial class Match3Board
     {
         var res = new SwapResult();
         if (!InBounds(a) || !InBounds(b) || !a.IsAdjacent(b)) return res;
-        if (!CanSwapCell(a.X, a.Y) || !CanSwapCell(b.X, b.Y)) return res;
+        if (!CanSwapCell(a.X, a.Y) || !CanSwapCell(b.X, b.Y) || WallBetween(a, b)) return res;
         if (!SwapMakesSomething(a, b)) return res;
 
         Piece pa = cells[a.X, a.Y], pb = cells[b.X, b.Y];
@@ -23,18 +23,22 @@ public partial class Match3Board
         res.Valid = true;
 
         curtainHitThisMove.Clear();
+        BeginMoveLayers();
         clearSet = new HashSet<GridPos>();
         activations.Clear();
         var first = new ResolveStep();
 
         if (pa.IsSpecial && pb.IsSpecial) ApplyCombo(first, pa, b, pb, a);
-        else if (pa.Special == Special.Pick || pb.Special == Special.Pick)
+        else if (IsPickLike(pa.Special) || IsPickLike(pb.Special))
         {
-            // Pena bir notayla: o renkteki butun notalar gider.
-            GridPos pickPos = pa.Special == Special.Pick ? b : a;
-            Piece other = pa.Special == Special.Pick ? pb : pa;
+            // Pena bir notayla: o renkteki butun notalar gider. Super Pena ayrica en kalabalik ikinci rengi de siler.
+            bool aIsPick = IsPickLike(pa.Special);
+            GridPos pickPos = aIsPick ? b : a;
+            Piece pick = aIsPick ? pa : pb;
+            Piece other = aIsPick ? pb : pa;
             Consume(first, pickPos, ClearReason.Pick);
             HitColor(first, other.Color, ClearReason.Pick);
+            if (pick.Special == Special.SuperPick) HitColor(first, MostCommonColor(), ClearReason.Pick);
         }
         else if (pa.IsSpecial) Hit(first, b, ClearReason.Match);   // kaydirilan hoparlor/amfi yeni yerinde patlar
         else if (pb.IsSpecial) Hit(first, a, ClearReason.Match);
@@ -44,6 +48,7 @@ public partial class Match3Board
         Resolve(res, first);
         swapA = null;
         swapB = null;
+        RunMovers(res);
         return res;
     }
 
@@ -51,7 +56,9 @@ public partial class Match3Board
     public SwapResult TryActivate(GridPos p)
     {
         if (!InBounds(p) || !IsFree(p.X, p.Y) || !cells[p.X, p.Y].IsSpecial) return new SwapResult();
-        return Detonate(p);
+        SwapResult res = Detonate(p);
+        RunMovers(res);
+        return res;
     }
 
     // Kaydirmadan zincir cozumu (ornegin bitis bonusu: bir tasi hoparlore cevirip patlatmak).
@@ -61,6 +68,7 @@ public partial class Match3Board
         if (!IsFree(p.X, p.Y) || cells[p.X, p.Y].IsEmpty) return res;
         res.Valid = true;
         curtainHitThisMove.Clear();
+        BeginMoveLayers();
         clearSet = new HashSet<GridPos>();
         activations.Clear();
         var first = new ResolveStep();
@@ -88,6 +96,10 @@ public partial class Match3Board
                     HitCurtain(step, new GridPos(c.X - 1, c.Y));
                     HitCurtain(step, new GridPos(c.X, c.Y + 1));
                     HitCurtain(step, new GridPos(c.X, c.Y - 1));
+                    HitBlockAt(step, new GridPos(c.X + 1, c.Y));
+                    HitBlockAt(step, new GridPos(c.X - 1, c.Y));
+                    HitBlockAt(step, new GridPos(c.X, c.Y + 1));
+                    HitBlockAt(step, new GridPos(c.X, c.Y - 1));
                 }
                 if (g.Creates != Special.None)
                     step.Created.Add((g.Origin, new Piece(-1, g.Creates)));
@@ -98,7 +110,8 @@ public partial class Match3Board
                 Activate(step, act.pos, act.piece);
             }
 
-            bool any = step.Cleared.Count > 0 || step.CurtainHits.Count > 0 || step.Created.Count > 0;
+            bool any = step.Cleared.Count > 0 || step.CurtainHits.Count > 0 || step.Created.Count > 0
+                || step.BlockHits.Count > 0 || step.ChainBreaks.Count > 0 || step.IceHits.Count > 0;
             if (!any) break;
 
             foreach (var p in clearSet) cells[p.X, p.Y] = Piece.Empty;
@@ -114,14 +127,18 @@ public partial class Match3Board
         }
     }
 
-    // Hucreye vurur: perde varsa bir kat acar, yoksa tasi temizler (guclendirme ise kuyruga girer).
+    // Hucreye vurur: blok varsa bir kat kirar, perde varsa bir kat acar, zincir varsa koparir (tas kalir),
+    // yoksa tasi temizler (guclendirme ise kuyruga girer) ve altindaki buzu kirar.
     private void Hit(ResolveStep step, GridPos p, ClearReason reason)
     {
         if (!IsPlayable(p)) return;
+        if (HasBlock(p.X, p.Y)) { HitBlock(step, BlockAt(p)); return; }
         if (curtains[p.X, p.Y] > 0) { HitCurtain(step, p); return; }
+        if (BreakChain(step, p)) return;
         var piece = cells[p.X, p.Y];
         if (piece.IsEmpty || clearSet.Contains(p)) return;
         clearSet.Add(p);
+        HitIce(step, p);
         step.Cleared.Add((p, piece, reason));
         if (piece.IsSpecial) activations.Enqueue((p, piece));
     }
@@ -131,6 +148,7 @@ public partial class Match3Board
     {
         if (clearSet.Contains(p)) return;
         clearSet.Add(p);
+        HitIce(step, p);
         step.Cleared.Add((p, cells[p.X, p.Y], reason));
     }
 
@@ -147,7 +165,7 @@ public partial class Match3Board
         if (color < 0) return;
         for (int x = 0; x < Width; x++)
             for (int y = 0; y < Height; y++)
-                if (IsFree(x, y) && cells[x, y].Color == color) Hit(step, new GridPos(x, y), reason);
+                if (Holds(x, y) && cells[x, y].Color == color) Hit(step, new GridPos(x, y), reason);
     }
 
     private void HitRect(ResolveStep step, int x0, int y0, int x1, int y1, ClearReason reason)
@@ -165,6 +183,12 @@ public partial class Match3Board
             case Special.SpeakerColumn: HitRect(step, p.X, 0, p.X, Height - 1, ClearReason.Speaker); break;
             case Special.Amp: HitRect(step, p.X - 1, p.Y - 1, p.X + 1, p.Y + 1, ClearReason.Amp); break;
             case Special.Pick: HitColor(step, PickColor(), ClearReason.Pick); break;
+            case Special.SuperPick:
+                HitColor(step, PickColor(), ClearReason.Pick);
+                HitColor(step, MostCommonColor(), ClearReason.Pick);
+                break;
+            case Special.Firework: FireworkFly(step, p); break;
+            case Special.Smoke: SmokeAt(step, p); break;
         }
     }
 
@@ -190,8 +214,71 @@ public partial class Match3Board
         var count = new int[6];
         for (int x = 0; x < Width; x++)
             for (int y = 0; y < Height; y++)
-                if (IsFree(x, y) && cells[x, y].Color >= 0 && !clearSet.Contains(new GridPos(x, y))) count[cells[x, y].Color]++;
+                if (Holds(x, y) && cells[x, y].Color >= 0 && !clearSet.Contains(new GridPos(x, y))) count[cells[x, y].Color]++;
         return count;
+    }
+
+    private static bool IsPickLike(Special s) => s == Special.Pick || s == Special.SuperPick;
+
+    private int MostCommonColor()
+    {
+        var count = ColorCounts();
+        int best = -1;
+        for (int c = 0; c < 6; c++) if (count[c] > 0 && (best < 0 || count[c] > count[best])) best = c;
+        return best;
+    }
+
+    // Havai fisek hedefi: blok > perde > zincir > buz > hedef renk > herhangi bir tas.
+    private GridPos? FireworkTarget(GridPos from)
+    {
+        var pools = new List<GridPos>[6];
+        for (int i = 0; i < pools.Length; i++) pools[i] = new List<GridPos>();
+        var goal = new HashSet<int>(GoalColors ?? new int[0]);
+        for (int x = 0; x < Width; x++)
+            for (int y = 0; y < Height; y++)
+            {
+                var p = new GridPos(x, y);
+                if (!playable[x, y] || p == from) continue;
+                if (HasBlock(x, y)) pools[0].Add(p);
+                else if (curtains[x, y] > 0) { if (!curtainHitThisMove.Contains(p)) pools[1].Add(p); }
+                else if (clearSet.Contains(p) || cells[x, y].IsEmpty) continue;
+                else if (chain[x, y]) pools[2].Add(p);
+                else if (ice[x, y] > 0) pools[3].Add(p);
+                else if (goal.Contains(cells[x, y].Color)) pools[4].Add(p);
+                else pools[5].Add(p);
+            }
+        foreach (var pool in pools)
+            if (pool.Count > 0) return pool[rng.Next(pool.Count)];
+        return null;
+    }
+
+    private void FireworkFly(ResolveStep step, GridPos from)
+    {
+        GridPos? t = FireworkTarget(from);
+        if (!t.HasValue) return;
+        GridPos p = t.Value;
+        step.Flights.Add((from, p));
+        Hit(step, p, ClearReason.Firework);
+        Hit(step, new GridPos(p.X + 1, p.Y), ClearReason.Firework);
+        Hit(step, new GridPos(p.X - 1, p.Y), ClearReason.Firework);
+        Hit(step, new GridPos(p.X, p.Y + 1), ClearReason.Firework);
+        Hit(step, new GridPos(p.X, p.Y - 1), ClearReason.Firework);
+    }
+
+    // Duman: 3x3 tas temizler, 5x5 icindeki engellere (blok, perde, zincir, buz) bir kat vurur.
+    private void SmokeAt(ResolveStep step, GridPos c)
+    {
+        HitRect(step, c.X - 1, c.Y - 1, c.X + 1, c.Y + 1, ClearReason.Smoke);
+        for (int x = c.X - 2; x <= c.X + 2; x++)
+            for (int y = c.Y - 2; y <= c.Y + 2; y++)
+            {
+                var p = new GridPos(x, y);
+                if (!IsPlayable(p)) continue;
+                if (HasBlock(x, y)) HitBlock(step, BlockAt(p));
+                else if (curtains[x, y] > 0) HitCurtain(step, p);
+                else if (BreakChain(step, p)) { }
+                else HitIce(step, p);
+            }
     }
 
     private static bool IsSpeaker(Special s) => s == Special.SpeakerRow || s == Special.SpeakerColumn;
@@ -204,14 +291,22 @@ public partial class Match3Board
         Special s1 = a.Special, s2 = b.Special;
         int cx = center.X, cy = center.Y;
 
-        if (s1 == Special.Pick && s2 == Special.Pick)
+        if (IsPickLike(s1) && IsPickLike(s2))
         {
             HitRect(step, 0, 0, Width - 1, Height - 1, ClearReason.Combo);
+            if (s1 == Special.SuperPick || s2 == Special.SuperPick)
+            {
+                // Super Pena birlesimi tahtayi iki kez vurur (engeller ikinci kati da kaybeder).
+                blockHitThisMove.Clear();
+                curtainHitThisMove.Clear();
+                iceHitThisMove.Clear();
+                HitRect(step, 0, 0, Width - 1, Height - 1, ClearReason.Combo);
+            }
         }
-        else if (s1 == Special.Pick || s2 == Special.Pick)
+        else if (IsPickLike(s1) || IsPickLike(s2))
         {
             // Pena + hoparlor/amfi: en kalabalik renkteki notalar o guclendirmeye donusup patlar.
-            Piece other = s1 == Special.Pick ? b : a;
+            Piece other = IsPickLike(s1) ? b : a;
             int color = PickColor();
             int i = 0;
             for (int x = 0; x < Width; x++)
@@ -223,6 +318,26 @@ public partial class Match3Board
                     cells[x, y] = new Piece(-1, t);
                     Hit(step, p, ClearReason.Combo);
                 }
+        }
+        else if (s1 == Special.Firework && s2 == Special.Firework)
+        {
+            FireworkFly(step, center);
+            FireworkFly(step, center);
+        }
+        else if (s1 == Special.Firework || s2 == Special.Firework)
+        {
+            // Havai fisek obur guclendirmeyi hedefe tasir; etkisi orada calisir.
+            Piece other = s1 == Special.Firework ? b : a;
+            GridPos? target = FireworkTarget(center);
+            if (target.HasValue)
+            {
+                step.Flights.Add((center, target.Value));
+                Activate(step, target.Value, other);
+            }
+        }
+        else if (s1 == Special.Smoke || s2 == Special.Smoke)
+        {
+            HitRect(step, cx - 2, cy - 2, cx + 2, cy + 2, ClearReason.Smoke);
         }
         else if (IsSpeaker(s1) && IsSpeaker(s2))
         {

@@ -40,6 +40,31 @@ public class MenuPager : MonoBehaviour, IInitializePotentialDragHandler, IBeginD
         SetX(-Page * pageWidth);
     }
 
+    private void Start() => FitPagesToScreen();
+
+    private void OnRectTransformDimensionsChange() => FitPagesToScreen();
+
+    // iPad gibi genis ekranda arayuz 1080'den genis olur: her sayfa ekranin tam genisligini alir,
+    // yoksa yandaki sayfa kenardan gorunurdu.
+    private void FitPagesToScreen()
+    {
+        if (rect == null || content == null) return;
+        float width = rect.rect.width;
+        if (width < 1f || Mathf.Approximately(width, pageWidth)) return;
+        pageWidth = width;
+        content.sizeDelta = new Vector2(width * PageCount, content.sizeDelta.y);
+        for (int i = 0; i < content.childCount; i++)
+        {
+            var page = content.GetChild(i) as RectTransform;
+            if (page == null) continue;
+            page.anchoredPosition = new Vector2(i * width, page.anchoredPosition.y);
+            page.sizeDelta = new Vector2(width, page.sizeDelta.y);
+        }
+        if (dragging) return;
+        snap?.Kill();
+        SetX(-Page * pageWidth);
+    }
+
     // Menu acilirken baska sayfadan baslamak icin (oyundan donus).
     public void JumpTo(int page)
     {

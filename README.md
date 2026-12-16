@@ -1,97 +1,137 @@
-# LEAPLINE
+# RIFF RUSH
 
-> A one-thumb runner on a guitar neck: leap a glowing orb between the strings, dodge broken strings and catch sparks.
+> A cozy music-shop puzzle game for phones: match notes across 50 levels, unlock ROKO's story and piano stage shows, and chase a high score on a guitar neck in ADVENTURE.
 
 Name: Doruk Kaya · Student No: 240404040 · GitHub: [dorukzin](https://github.com/dorukzin)
 Unity version: 6000.3.10f1
-Figma board: [LEAPLINE - DGD703 UI Board](https://www.figma.com/design/GlZMuGucrP3caIBMkuZ2tu/LEAPLINE---DGD703-UI-Board)
+Figma board: [LEAPLINE - DGD703 UI Board](https://www.figma.com/design/GlZMuGucrP3caIBMkuZ2tu/LEAPLINE---DGD703-UI-Board) (made when the game was still called LEAPLINE)
 
 ---
 
 ## 1. Concept
 
-LEAPLINE is a short, portrait-mode arcade game for phones. The track is the neck of a guitar and the lanes are its strings. A run starts on a single string: the orb drops onto it and the string rings, a 3-2-1 countdown plays, and on GO the string splits into three (A, D, G). The player swipes left or right to **leap** the orb to the next string, and every landing plucks that string's note. Broken strings are the obstacles; yellow sparks are the pickups. The run never ends on its own: the neck keeps scrolling faster and gains a new string at 0:45, 2:00 and 3:30 until all six are there, and the goal is to beat your best score before you lose all your lives. Sparks are also the game's currency: they go into a wallet and unlock new orbs and new guitars in the Shop.
+RIFF RUSH (formerly LEAPLINE) is a portrait-mode mobile game with two modes, set in a warm, wooden music shop. ROKO, a rock-and-roll mascot, guides the player through everything.
+
+- **REGULAR** is the main mode: 50 hand-made match-3 levels on a level map. You swap music notes to make rows of three or more, reach the level's goals within a limited number of moves, and earn up to 3 stars. Bigger matches create special items: a speaker, an amp or a golden pick.
+- **ADVENTURE** is the endless high-score mode: a one-thumb runner on a guitar neck. You leap between the strings, collect every note, and dodge broken strings. Your best score goes onto an online leaderboard.
+- **STORY:** every 5 levels unlock a new chapter (10 in total) of ROKO's story. Each chapter ends with a **Stage Show**, a short piano rhythm game played to a well-known tune.
+
+Notes are the currency. You earn them in every mode and spend them in the Shop on new orbs, new guitars and lives.
 
 ## 2. Core Mechanic
 
-- **The player:** leaps the orb left or right between the strings while the guitar neck scrolls and keeps speeding up with no limit (a "SPEED UP!" alert every 15 seconds). Each string plays its own note when the orb lands on it (E A D G B E, from thick to thin).
-- **More strings:** the run starts with 3 strings; the B string is added at 0:45, the low E at 2:00 and the high E at 3:30, so a long run ends up on a full six-string guitar. Before each new string the track goes quiet for a moment, then a "NEW STRING!" alert plays with a short slow motion. With 4 or more strings every row leaves at least two strings free, and a free string is always within reach.
-- **Broken strings:** the obstacle is a piece of string that has snapped: there is a gap in the string with two curled ends glowing pink. Landing in the gap costs a life. A pink "!" at the top of the string warns before a break scrolls in.
-- **Score:** each spark is worth 1 point times the combo multiplier. Every 5 sparks in a row raise the multiplier (up to x5); missing a spark or hitting a barrier resets it.
-- **Sparks and Shop:** the sparks collected in a run are added to a saved wallet at Game Over. The Shop has two tabs. **Orbs:** 5 new orbs with different colours and shapes (Sky 40, Frost 80, Ember 150, Nova 250, Prism 400). **Guitars:** 5 new guitars that change the background of the menu and the game: neck wood, fret markers, body and string colours (Campfire 60, Sunburst 120, Cherry 200, Arctic 300, Aurora 450; Midnight is free). The equipped orb and guitar are shown on the Main Menu and in the game.
-- **Power-ups:** **Shield (S)** absorbs one hit. **Magnet (M)** pulls in sparks from the other lanes for 7 seconds.
-- **Goal:** endless mode, so there is no win screen. Beat your best score, which is saved and shown on the Main Menu.
-- **Lose when:** lives reach 0 (the player starts with 3 lives; hitting a barrier costs 1 life).
+**REGULAR (match-3)**
+- **Moves:** swap two neighbouring notes by dragging or tapping. A swap that makes no match is undone. Matched notes pop and the notes above fall down; new matches chain into combos.
+- **Goals:** each level has 1–2 goals, such as "collect 12 red notes" or "clear 10 curtains", plus a move limit (20–30). Six note colours, with 3 to 6 of them used in a level.
+- **Specials:**
+  - 4 in a row makes a **Speaker** that clears its whole row or column.
+  - An L or T shape, or a 2×2 square, makes an **Amp** that blasts the area around it.
+  - 5 in a row makes a **Golden Pick** that clears every note of one colour. It picks a colour you still need for a goal; with no goal left, it picks a random colour on the board.
+  - Tap a special to fire it. Swap two specials together for a bigger combo.
+- **Obstacles:** curtains cover cells and take one (or two, for double curtains) nearby matches to remove. A curtain goal is never lower than the number of curtains on the board.
+- **Win / lose:** reach every goal before your moves run out. Leftover moves turn into bonus points in the finale. A score bar gives 1–3 stars. Losing costs a life.
+- **Lives:** up to 10, and one refills every 45 minutes. In the Shop you can refill them all (150 notes) or play with unlimited lives for a while (300 notes).
+- **Teaching:** new mechanics are introduced on their first level: the pick on level 2, the speaker on level 3, the amp on level 7 and curtains on level 12. ROKO also gives a short tip the first time you make each special yourself.
+
+**ADVENTURE (endless runner)**
+- **The player:** leaps the orb left or right between the guitar strings while the neck scrolls and keeps speeding up ("SPEED UP!" every 15 s). Every landing plucks that string's note.
+- **Notes:** one note comes on every row and collecting it is required: a missed note costs a life. Early notes come on or next to your string, so you can learn the controls in the first seconds.
+- **Broken strings:** gaps in a string with curled, glowing ends. Landing in one costs a life; a "!" warns before one arrives.
+- **More strings:** the run starts with 3 strings and gains one at 0:45, 2:00 and 3:30, up to six.
+- **Score:** each note is worth 1 point times the combo multiplier (up to x5, rising every 5 notes in a row). A streak word appears every 10 notes in a row.
+- **Power-ups:** the **Shield** absorbs one hit; the **Magnet** pulls in notes from other strings for 7 seconds.
+- **Lose when:** all 3 lives are gone. Your best score is saved and sent to the leaderboard.
+
+**Shop:** 5 orbs (Sky 40, Frost 80, Ember 150, Nova 250, Prism 400), 5 guitars that restyle the menu and the run (Campfire 60, Sunburst 120, Cherry 200, Arctic 300, Latte 450; Midnight is free) and the life offers.
+
+**Stage Show:** notes fall onto 5 piano keys and you press them in time. Hits are rated PERFECT or GOOD; too many misses stop the show. You earn 1–3 stars and notes.
 
 ## 3. Controls
 
 | Key / Input | Action |
 |---|---|
-| Swipe left / A / ← | Leap one string left |
-| Swipe right / D / → | Leap one string right (a long swipe crosses two strings) |
+| Drag a note onto a neighbour / tap two neighbours (REGULAR) | Swap them |
+| Tap a special (REGULAR) | Fire it |
+| Swipe left / A / ← (ADVENTURE) | Leap one string left |
+| Swipe right / D / → (ADVENTURE) | Leap one string right (a long swipe crosses two strings) |
+| Tap a key / S D F J K (Stage Show) | Play that piano key |
+| Swipe left / right or tap a tab (Main Menu) | Change page |
+| Tap during a level finale | Speed it up |
 | Pause button (top-right) / ESC | Pause |
-| Tap the orb or PLAY (Main Menu) | Start a run |
 
 ## 4. UI Vision
 
-- **Feel:** snappy, bouncy and musical, but calm on the eyes. A dark guitar under a night sky with soft mint UI; every press answers with a punch, a pop or a plucked note. Glows are kept soft and nothing flickers fast.
+- **Feel:** warm, cozy and juicy, like a small music shop at night: wood, cream and honey colours instead of neon. Every action answers with a pop, a bounce or a musical note. Big wins get big words ("PERFECT!"), but the motion stays smooth and nothing flashes fast.
 - **Inspirations:**
-  - *Geometry Dash*: big, chunky buttons and a high-energy menu; I took the punchy button feedback.
-  - *Super Hexagon*: a one-input arcade game on a dark screen; I took the tiny corner HUD that leaves the center free.
-  - *Thumper*: a track rushing toward the player; I took the feeling of speed coming from the track itself (here the frets passing by).
-  - *Guitar Hero*: a guitar neck scrolling toward the player; I took the idea of the fretboard as the track and the strings as lanes.
-  - *Mini Metro*: flat, colour-coded information; I took the idea that every colour has a single meaning.
-  - *Neon White* and *Tetris Effect: Connected*: neon accents on a deep navy UI; I took the mint/pink glow palette and the bold uppercase type.
-  - *Celeste*: juicy but readable menus; I took the clear focus/hover states.
-  - *Hades*: pause and result screens as cards over a dimmed game; I took that layout for Pause and Game Over.
-- **How the UI helps the player:** every colour means one thing: **mint = you / interactive**, **yellow = sparks / score**, **pink = danger / lives**. The score sits at the top centre with the timer under it, the spark counter and lives sit top-left, and the pause button sits top-right, so the thumb zone at the bottom stays free for playing. Main buttons are large (140 px tall) and placed at the bottom, so the whole game works with one thumb. Shop orbs never use pink or yellow, so the player never looks like a danger or a spark. Every guitar is kept dark and a soft shade sits behind the title and the HUD, so text stays readable on any guitar.
+  - *Royal Match* / *Candy Crush Saga*: the level map, goal panel, move counter and special pieces of a modern match-3; I took the clear goal-and-moves HUD and the chunky glossy buttons.
+  - *Guitar Hero*: a guitar neck scrolling toward the player; I took the fretboard as the track and the strings as lanes (ADVENTURE).
+  - *Piano Tiles*: falling notes onto keys; I took it for the Stage Show.
+  - *Super Hexagon*: a tiny corner HUD that leaves the centre free during play.
+  - *Mini Metro*: flat, colour-coded information; every colour has one meaning.
+  - *Hades*: pause and result screens as cards over a dimmed game.
+- **How the UI helps the player:** the goal and moves always sit in the top panel, so you never lose track of what you need. **Honey/gold = notes, score and rewards**, **terracotta red = danger and lives**, **green = go / play**. ROKO teaches every mechanic, every menu tab and the first steps (first level → first ADVENTURE run → first Shop purchase → leaderboard) the first time they come up, so new players are never left guessing. Main buttons are large and low on the screen for one-thumb play, and every tab is one swipe away.
 
 ## 5. Style Guide
 
 | | |
 |---|---|
-| **Font(s)** | Liberation Sans Bold (titles, buttons), Liberation Sans Regular (body), via TextMesh Pro |
-| **Colours** | `#0B0D1F` Night (background) · `#1C2147` Panel (panels, secondary buttons) · `#2EF2D0` Neon Mint (primary buttons, title, player) · `#FFD23F` Spark Yellow (score, collectibles) · `#FF4F9A` Neon Pink (danger, lives) · `#F5F7FF` Soft White (text) · Shop orbs: `#4FB3FF` Sky, `#BFF6FF` Frost, `#FF8A3D` Ember, `#9B7BFF` Violet (Nova), rainbow (Prism) · Guitars: Midnight (ebony neck, navy body, mint markers), Campfire (rosewood, spruce acoustic), Sunburst (acoustic sunburst), Cherry (red electric), Arctic (maple neck, white body), Aurora (ebony, gold frets, violet body) |
-| **Button style** | Rounded (40 px radius), 9-sliced (`UI_Button_Rounded.png`, 48 px borders, Image Type → Sliced). Primary = solid mint with dark text; secondary = dark panel with a 3 px mint outline and white text |
+| **Font(s)** | Lilita One (titles, buttons and body), with Paytone One as a fallback for missing Turkish letters, via TextMesh Pro |
+| **Colours** | `#1E0D08` Espresso (background) · `#45261E` Walnut (panels) · `#E9C98F` Cream (interactive, player) · `#F2C35A` Honey (notes, score, rewards) · `#D8674C` Terracotta (danger, lives) · `#FC977E` Coral (accents) · `#F6FEFD` Soft White (text). Note pieces: red, blue, green, yellow, purple, orange, each with its own icon. ADVENTURE notes use earthy cream, sage, honey, terracotta, rose clay and caramel |
+| **Button style** | Painted, glossy rounded buttons, 9-sliced: green = primary (PLAY, NEXT), purple = secondary (REPLAY), dark = back / menu. Wooden ribbon titles and cream panels with a brown outline |
 | **Reference resolution** | 1080 × 1920 (portrait), Scale With Screen Size, Match = 0 (width) |
+| **Languages** | English and Turkish (`Resources/Strings.txt`) |
 
 ## 6. Project Structure
 
 ```
 Assets/
-  Scenes/    Splash, MainMenu, Game
-  Scripts/   ButtonPunch, TitleBreathe, PanelAnimator, MainMenuController, SettingsMenu, SplashLoader, ShopMenu, ShopCard,
-             GameManager, GameHud, PlayerOrb, LaneField (the strings), GuitarString (one vibrating string), GuitarNeck
-             (scrolling neck + body), BrokenString, SwipeInput, UIBurst, AudioManager, AudioLibrary,
-             PlayerData (best score, wallet, owned orbs and guitars), SkinLibrary, SkinView, GuitarLibrary
-    Editor/  LeaplineSceneBuilder (Tools > LEAPLINE > Build All Scenes), LeaplineAudioBuilder, LeaplineGuitarArt
-  Art/UI/    UI_Background_Gradient, UI_Button_Rounded, UI_Panel_Rounded, UI_Bar_Fill, UI_Glow_Soft, UI_Circle,
-             UI_Heart, UI_Ring, UI_Shape_Diamond, UI_Shape_Square, UI_Shape_Hex, UI_Shape_Star
-  Art/Guitar/ UI_String_Wound, UI_String_Plain, UI_String_BrokenEnd, UI_Shade_Top, and per guitar
-             UI_Neck_<Name>, UI_Body_<Name>, UI_Guitar_<Name> (Shop preview)
-  Fonts/
-  Prefabs/
-  Audio/     SFX/ (SFX_Hop, SFX_Spark, SFX_Hit, ...), Music/ (MUS_Guitar_Loop)
-  Resources/ AudioLibrary (list of all sounds, loaded by AudioManager), SkinLibrary (Shop orbs),
-             GuitarLibrary (Shop guitars), DOTweenSettings
-  Plugins/   DOTween (Demigiant), left where it installs itself
+  Scenes/    Splash, MainMenu, Puzzle (REGULAR), Game (ADVENTURE), StageShow
+  Scripts/   Menu: MainMenuController, MenuPager, MenuNavBar, LevelMap, LevelNode, LevelPopup, ShopMenu, ShopCard,
+             SettingsMenu, LeaderboardPage, FriendsPanel, StoryPage, MascotGuide (ROKO), MechanicIntro
+             ADVENTURE: GameManager, GameHud, PlayerOrb, LaneField, GuitarString, GuitarNeck, BrokenString, SwipeInput
+             Shared: AudioManager, AudioLibrary, PlayerData, Lives, LivesClock, Loc, LocText, OnlineService,
+             ComboCallout, UIBurst, ButtonPunch, PanelAnimator, TitleBreathe, SplashLoader, StageShowController
+    Puzzle/  Match3Board, Match3BoardResolve, Match3Shuffle, Match3Types (game logic, no Unity),
+             PuzzleBoardView, PieceView, PuzzleHud, PuzzleGameController, PuzzleLevel, PuzzleCatalog,
+             PuzzleProgress, StoryBook, StageShow
+    Editor/  LeaplineSceneBuilder (+ Menu, Puzzle, Stage builders; Tools > LEAPLINE > Build All Scenes),
+             LeaplineUiKit, LeaplineAudioBuilder, LeaplineGuitarArt, LeaplineTestTools, Tests/ (EditMode tests)
+  Art/       Painted/ (UI_Piece_*, UI_Power_*, UI_Tile_*, UI_Nav_*, UI_Icon_*, UI_Bg_*, UI_Note_*),
+             Mascot/ (UI_Mascot_*), Branding/ (UI_App_Icon, UI_Splash_*), Guitar/ (UI_Neck_*, UI_Body_*,
+             UI_Guitar_*, UI_String_*, UI_Piano_*), UI/
+  Fonts/     Lilita One, Paytone One (+ licences)
+  Audio/     SFX/ (SFX_Spark, SFX_Hit, SFX_PianoNote, ...), Music/ (MUS_Guitar_Loop)
+  Resources/ PuzzleLevels.txt (all 50 levels as text), Strings.txt (Turkish), AudioLibrary, SkinLibrary,
+             GuitarLibrary, DOTweenSettings
+  Plugins/   DOTween (Demigiant)
 ```
 
-- Scenes in build order: 0 Splash · 1 MainMenu · 2 Game
-- Naming: PascalCase, no spaces, no Turkish characters (e.g. `UI_Button_Rounded.png`, `MainMenuController.cs`). Every script's file name matches its class name.
-- Import settings: all UI images are Sprite (2D and UI), PNG, mipmaps off, Max Size 32–1024 depending on use; stretching buttons and panels use 9-slice borders. The guitar necks are Default textures shown with a RawImage (mipmaps on, Wrap V = Repeat) so they can scroll; the two string textures also repeat vertically.
+- Scenes in build order: 0 Splash · 1 MainMenu · 2 Game · 3 Puzzle · 4 StageShow
+- Every scene is built from code (Tools > LEAPLINE > Build All Scenes), so the layout can be rebuilt at any time.
+- Levels are plain text in `PuzzleLevels.txt` (moves, colours, goals, star scores, board shape) and are checked by tests.
+- Naming: PascalCase, no spaces, no Turkish characters (e.g. `UI_Piece_Red.png`, `PuzzleGameController.cs`). Every script's file name matches its class name.
+- Import settings: UI images are Sprite (2D and UI), PNG, mipmaps off; stretching buttons and panels use 9-slice borders. Guitar necks are Default textures on a RawImage (Wrap V = Repeat) so they can scroll.
 
 ## 7. Screen List
 
 | # | Screen | What's on it | Goes to | Status |
 |---|---|---|---|---|
-| 1 | Splash | LEAPLINE logo, tagline, loading bar | Main Menu (auto, after fade-out) | Done |
-| 2 | Main Menu | Title, tagline, best score, spark wallet, glowing orb ("TAP THE ORB TO PLAY"), Play, Shop, Settings, Quit, version | Game, Shop, Settings | In Unity |
-| 3 | Shop | Spark wallet, ORBS / GUITARS tabs, 6 orb cards and 6 guitar cards (preview, name, price / SELECT / EQUIPPED), Back | Main Menu | In Unity |
-| 4 | Settings | Volume slider, music toggle, quality dropdown (Low / High), Back | Main Menu / Pause | Done |
-| 5 | Game HUD | Score, timer, spark counter, 3 hearts, combo multiplier, magnet timer, Pause button; 3-2-1 countdown with a swipe hint, "!" broken-string warnings, "NEW STRING!" alert | Pause, Game Over | In Unity |
-| 6 | Pause | Resume, Settings, Main Menu | Game, Settings, Main Menu | In Unity |
-| 7 | Game Over | "Game Over", score, "NEW BEST!" on a record, best score, time, sparks earned and wallet total, Restart, Main Menu | Game, Main Menu | In Unity |
+| 1 | Splash | RIFF RUSH artwork, loading bar | Main Menu | Done |
+| 2 | Main Menu – Home | 50-level map on a guitar neck, current level, note wallet, lives, friends and settings buttons, bottom tab bar | Level popup, other tabs | Done |
+| 3 | Level popup | Level number and title, goals, stars, PLAY | Puzzle | Done |
+| 4 | Main Menu – Adventure | Best score, world rank, PLAY | Game | Done |
+| 5 | Main Menu – Shop | Orbs, guitars, life refill / unlimited lives | — | Done |
+| 6 | Main Menu – Leaderboard | Global and friends tables, your rank | Friends | Done |
+| 7 | Main Menu – Story | 10 chapter cards (locked / open), story panel with ROKO, START SHOW | Stage Show | Done |
+| 8 | Friends | Your name#tag, add friend, requests, friend list | Main Menu | Done |
+| 9 | Settings | Music volume, sound effects volume, language, quality | Main Menu / Pause | Done |
+| 10 | ROKO guide | Talk box with ROKO's changing faces, tap to continue, tips during play | Any screen | Done |
+| 11 | Puzzle (REGULAR) | Moves, level label, goals, score bar with 3 stars, board, pause | Pause, Result | Done |
+| 12 | Puzzle result | "LEVEL n • title", stars, score, reward, NEXT / REPLAY / MAIN MENU (or out of moves / lives) | Puzzle, Main Menu | Done |
+| 13 | Game (ADVENTURE) | Score, timer, notes, 3 hearts, multiplier, power-up timer, pause, countdown, warnings | Pause, Game Over | Done |
+| 14 | Game Over | Score, NEW BEST, rank, time, notes earned, PLAY AGAIN, MAIN MENU | Game, Main Menu | Done |
+| 15 | Pause | Resume, Settings, Main Menu | Game / Puzzle, Settings, Main Menu | Done |
+| 16 | Stage Show | Piano with 5 keys, falling notes, PERFECT / GOOD, stars and result | Main Menu | Done |
 
 Status: Planned / Wireframed / In Unity / Done
 
@@ -99,33 +139,27 @@ Status: Planned / Wireframed / In Unity / Done
 
 | # | Where | Effect | Trigger | DOTween | Status |
 |---|---|---|---|---|---|
-| 1 | All menu buttons | Punch scale + hover grow | Click / pointer enter | DOPunchScale, DOScale | Done |
-| 2 | Main Menu title | Breathing | Always (loop) | DOScale + SetLoops(-1, Yoyo) | Done |
-| 3 | Main Menu buttons | Staggered pop-in | Scene start | DOScale + SetEase(OutBack) + SetDelay | Done |
-| 4 | Settings panel | Fades in and pops open (0.3 s); fades out and shrinks faster on close (0.15 s) | Open / Back | DOTween.To (CanvasGroup alpha), DOScale (OutBack / InBack) | Done |
-| 5 | Splash | Logo scales up and fades in, bar fills, logo and bar punch when full, screen fades out | Scene start | Sequence, DOTween.To (alpha, fillAmount), DOScale, DOPunchScale | Done |
-| 6 | Main Menu orb | Floats on the middle lane, glow pulses, "TAP THE ORB TO PLAY" pulses | Always (loop) | DOTween.To + SetLoops(-1, Yoyo) | Done |
-| 7 | Score and spark counter (HUD) | Score pops; spark counter pops with a gold flash | Spark collected | DOPunchScale, DOTween.To (color) | Done |
-| 8 | Hearts (HUD) | Shake + fade out | Life lost | DOShakeScale, DOTween.To (alpha) | Done |
-| 9 | Game Over panel | Pops in with a fade, score ticks up, "NEW BEST!" pulses on a record | Game ends | PanelAnimator, DOTween.To (int), DOScale + SetLoops | Done |
-| 10 | Player orb | Squash and stretch on every hop, wobble at the edge, slow blink after a hit | Swipe / A-D / arrow keys | DOTween.To (OutQuad), DOPunchScale, SetLoops (Yoyo) | Done |
-| 11 | Broken string hit | The guitar, strings and orb shake together, the broken ends jump, the string snaps hard | Broken string hit | DOShakePosition, DOPunchScale | Done |
-| 12 | Pause panel | Fades in and pops; game time stops | Pause button / Esc | PanelAnimator, SetUpdate(true) | Done |
-| 13 | Countdown | 3-2-1-GO! numbers shrink in with a beep, swipe hint fades out | Game start | Sequence, DOScale (OutBack), DOTween.To (alpha) | Done |
-| 14 | Sparks, hits, power-ups | Particle burst of small squares flying out, spinning and shrinking | Spark / hit / power-up | Sequence, DOTween.To (position), DOScale, DORotate | Done |
-| 15 | Combo text (HUD) | "x2" to "x5" slams in from big to normal, fades on reset | Multiplier changes | DOScale (OutBack), DOTween.To (alpha) | Done |
-| 16 | Speed up | "SPEED UP!" banner pops, all strings are strummed one after another | Every 15 s | DOScale, DOVirtual.DelayedCall | Done |
-| 17 | Shield / Magnet | Shield ring pops on and bursts when broken; magnet aura pulses, sparks fly to the orb | Power-up picked / used | DOScale, SetLoops (Yoyo), DOTween.To (position) | Done |
-| 18 | Sound | Guitar sounds made in code (plucked-string synthesis): every string plays its own note on landing, sparks ring a harmonic that climbs the scale with the combo, chords for GO and Game Over, a string snap for a hit, plus a fingerpicked guitar music loop; all in A minor so everything fits together | Every action | AudioSource pool (Settings volume / music toggle) | Done |
-| 19 | Menu to Game | Buttons drop away, title flies up, the side strings merge into the middle one, the orb hops and drops onto it, the string rings | Tap the orb / PLAY | Sequence, DOTween.To (position, alpha), DOPunchScale | Done |
-| 20 | Game start | HUD fades in, the neck speeds up, on Restart the orb drops in; on GO the single string splits into 3 and they are strummed | Scene start / GO | DOTween.To (position, alpha, speed), SetEase(OutBack) | Done |
-| 21 | New string | Track goes quiet, "NEW STRING!" banner, slow motion, the new string draws in from the top and is plucked, the other strings slide apart | 0:45, 2:00, 3:30 | Sequence, DOTween.To (time factor, x, reveal, colour) | Done |
-| 22 | Broken string | The curled ends sway slowly and their tips glow with a slow pulse; a "!" pulses calmly before the break arrives | Always / break spawns | Update (sine), DOScale + SetLoops(-1, Yoyo) | Done |
-| 23 | Shop | Previews float; buying bursts and pops the item and counts the wallet down; equipping pops it; too few sparks shakes the card, flashes its price and shakes the wallet pink; tabs pop their cards in | Card / tab tap | DOTween.To (position, int, color), DOPunchScale, DOPunchPosition, DOScale | Done |
-| 24 | Game Over sparks | "+N  TOTAL M" line counts up | Game ends | DOTween.To (int) | Done |
-| 25 | Strings | A string vibrates (a standing wave that fades out) when the orb lands on it, picks a spark on it, or bumps the edge | Landing / spark / edge | Mesh wave in GuitarString, DOVirtual.DelayedCall for strums | Done |
-| 26 | Guitar neck | The frets scroll down at the track speed, so speed-ups are felt; in the menu it drifts slowly | Always | uvRect scroll in GuitarNeck | Done |
-| 27 | Shop guitars | Equipping a guitar swaps the menu background at once and strums the strings in the new colours | Guitar card tap | GuitarNeck.Apply, LaneField.Strum | Done |
+| 1 | All buttons | Punch scale + hover grow, click sound | Click / pointer enter | DOPunchScale, DOScale | Done |
+| 2 | Splash | Art fades in, bar fills and punches, screen fades out | Scene start | Sequence, DOTween.To, DOPunchScale | Done |
+| 3 | Panels (settings, pause, results, popups) | Fade in and pop open; shrink faster on close | Open / close | PanelAnimator, DOScale (OutBack / InBack) | Done |
+| 4 | Main menu pages | Pages slide and snap; tab icons pop | Swipe / tab tap | DOTween.To (position), DOPunchScale | Done |
+| 5 | Level map | Map scrolls to the next level, its lock pops open, the marker bounces | Back from a won level | Sequence, DOScale, SetLoops (Yoyo) | Done |
+| 6 | Match pop | Matched notes grow and shrink away; coloured particles and a ring burst from each cell | Match | Sequence, DOScale (InBack), DOFade | Done |
+| 7 | Combo words | "GOOD! → GREAT! → EXCELLENT! → PERFECT! → AMAZING! → INCREDIBLE!" slam in tilted with a colour gradient, rays spin behind the big ones, the board shakes | Chain combos / big clears | ComboCallout: Sequence, DOScale, DOLocalRotate, DOShakeAnchorPos | Done |
+| 8 | Specials | Speaker sends a sound wave down its line, Amp pushes out a ring, Golden Pick fires golden beams at its targets; the board shakes | Special fired | Sequence, DOScale, DOFade, DOShakeAnchorPos | Done |
+| 9 | Falling notes | Notes fall with a small bounce when they land | After every match | DOAnchorPos (OutBounce) | Done |
+| 10 | Puzzle HUD | Moves and goal counters punch, score counts up and bounces, stars pop when reached | Move / goal / score change | DOPunchScale, DOTween.To (int), DOFillAmount | Done |
+| 11 | Level finale | Leftover moves turn into specials one by one with a soft rising melody, then they fire; tap to speed up | Level won | DOVirtual.DelayedCall, Sequence | Done |
+| 12 | ROKO and tutorials | Talk box slides in, ROKO blinks and changes face; in hands-on tutorials the rest of the board dims and the cells to use glow | Tutorials / tips | Sequence, DOFade, SetLoops | Done |
+| 13 | ADVENTURE orb | Squash and stretch on every leap, wobble at the edge, blink after a hit | Swipe / keys | DOTween.To, DOPunchScale | Done |
+| 14 | Note collect (ADVENTURE) | Particle burst, string vibrates, note plays in the scale; streak word every 10 notes | Note collected | UIBurst, DOScale | Done |
+| 15 | Hits and hearts | Guitar, strings and orb shake; a heart shakes and fades | Broken string / missed note | DOShakePosition, DOShakeScale, DOFade | Done |
+| 16 | Countdown and new string | 3-2-1-GO with beeps; slow motion and a new string drawn in | Game start / 0:45, 2:00, 3:30 | Sequence, DOTween.To (time, reveal) | Done |
+| 17 | Shield / Magnet | Shield ring pops and bursts when broken; magnet aura pulses and notes fly to the orb | Power-up | DOScale, SetLoops (Yoyo), DOTween.To | Done |
+| 18 | Shop | Previews float; buying bursts and counts the wallet down; too few notes shakes the card and flashes the price | Card tap | DOTween.To, DOPunchScale, DOPunchPosition | Done |
+| 19 | Results / Game Over | Panel pops, score and notes count up, stars land one by one, "NEW BEST!" pulses | Level / run ends | PanelAnimator, DOTween.To (int), DOScale | Done |
+| 20 | Stage Show | Keys light up and press down, PERFECT / GOOD pops, notes burst on hit | Key press | DOScale, DOFade | Done |
+| 21 | Sound | Every sound is synthesised in code: plucked guitar strings, piano notes and chords, combo notes that climb a pentatonic scale, a guitar music loop. Separate music and effects volumes; repeated sounds are throttled so nothing gets harsh | Every action | AudioSource pool | Done |
 
 ## 9. Playtest
 
@@ -144,7 +178,11 @@ Status: Planned / Wireframed / In Unity / Done
 | Asset | Source | Licence |
 |---|---|---|
 | DOTween (HOTween v2) by Demigiant | https://assetstore.unity.com/packages/tools/animation/dotween-hotween-v2-27676 | Free, Unity Asset Store EULA |
-| Liberation Sans (via TextMesh Pro) | https://github.com/liberationfonts/liberation-fonts | SIL Open Font License 1.1 |
-| UI sprites and guitar art (`UI_*.png`) | Generated by my editor scripts (`LeaplineSceneBuilder`, `LeaplineGuitarArt`) | Own work |
+| Unity Gaming Services (Authentication, Leaderboards) | Unity packages | Unity Terms of Service |
+| Lilita One by Juan Montoreano | https://fonts.google.com/specimen/Lilita+One | SIL Open Font License 1.1 (`Assets/Fonts/LilitaOneLicense.txt`) |
+| Paytone One by Vernon Adams | https://fonts.google.com/specimen/Paytone+One | SIL Open Font License 1.1 (`Assets/Fonts/PaytoneOneLicense.txt`) |
+| Painted art, ROKO mascot, splash and app icon (`Art/Painted`, `Art/Mascot`, `Art/Branding`) | Made with AI image generation, then cut and edited by me (see §10) | Own use |
+| Shield and magnet icons (`UI_Power_Shield`, `UI_Power_Magnet`), guitar and string art, generated UI sprites | Drawn by my scripts (`LeaplineGuitarArt`, `LeaplineSceneBuilder`, Python/PIL) | Own work |
 | Music and sound effects (`MUS_*.wav`, `SFX_*.wav`) | Synthesised in code by `LeaplineAudioBuilder` | Own work |
-| Moodboard reference screenshots (Figma) | Official Steam store screenshots of Geometry Dash, Super Hexagon, Thumper, Mini Metro, Neon White, Tetris Effect: Connected, Celeste, Hades | Used for reference only, © their owners |
+| Stage Show tunes (Hot Cross Buns, Mary Had a Little Lamb, Twinkle Twinkle Little Star, Ode to Joy, Frère Jacques, London Bridge, Row Row Row Your Boat, Jingle Bells) | Traditional melodies, re-entered as notes in `StageShow.cs` | Public domain |
+| Moodboard reference screenshots (Figma) | Official store screenshots of Geometry Dash, Super Hexagon, Thumper, Mini Metro, Neon White, Tetris Effect: Connected, Celeste, Hades | Used for reference only, © their owners |

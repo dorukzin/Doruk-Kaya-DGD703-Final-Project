@@ -16,10 +16,6 @@ public class ShopMenu : MonoBehaviour
     [SerializeField] private RectTransform orbPage;
     [SerializeField] private RectTransform guitarPage;
     [SerializeField] private RectTransform livesPage;
-    [SerializeField] private RectTransform refillCard;
-    [SerializeField] private RectTransform unlimitedCard;
-    [SerializeField] private UnityEngine.UI.Button refillButton;
-    [SerializeField] private TextMeshProUGUI refillLabel;
     [SerializeField] private Image[] tabBackgrounds;
     [SerializeField] private TextMeshProUGUI[] tabLabels;
     [SerializeField] private TextMeshProUGUI walletText;
@@ -44,8 +40,6 @@ public class ShopMenu : MonoBehaviour
     private int tab;
 
     public const int TabLives = 2;
-    public const int RefillPrice = 150;
-    public const int UnlimitedPrice = 300;
 
     private void Start()
     {
@@ -91,7 +85,6 @@ public class ShopMenu : MonoBehaviour
         if (orbPage != null) orbPage.gameObject.SetActive(tab == 0);
         if (guitarPage != null) guitarPage.gameObject.SetActive(tab == 1);
         if (livesPage != null) livesPage.gameObject.SetActive(tab == TabLives);
-        if (tab == TabLives) RefreshLives();
 
         for (int i = 0; i < tabBackgrounds.Length; i++)
         {
@@ -153,6 +146,12 @@ public class ShopMenu : MonoBehaviour
 
         GuitarDesign design = library.Get(index);
         ShopCard card = guitarCards[index];
+        if (design.price < 0 && !PlayerData.IsGuitarOwned(index))
+        {
+            // Sezon gitari sadece Sohret Yolu'ndan kazanilir.
+            Denied(card);
+            return;
+        }
 
         if (PlayerData.IsGuitarOwned(index))
         {
@@ -183,58 +182,12 @@ public class ShopMenu : MonoBehaviour
         }
     }
 
-    // CANLAR sekmesi: tum canlari doldur (can doluyken pasif).
-    public void BuyRefill()
-    {
-        if (Lives.IsFull || Lives.IsUnlimited) { AudioManager.Play(Sfx.Deny); return; }
-        if (!PlayerData.TrySpend(RefillPrice)) { DeniedLives(refillCard); return; }
-        Lives.RefillAll();
-        BoughtLives(refillCard);
-    }
-
-    // CANLAR sekmesi: 1 saat sinirsiz can (ust uste eklenir).
-    public void BuyUnlimited()
-    {
-        if (!PlayerData.TrySpend(UnlimitedPrice)) { DeniedLives(unlimitedCard); return; }
-        Lives.AddUnlimitedHour();
-        BoughtLives(unlimitedCard);
-    }
-
-    // Bir sey satin alininca (ana menu turu bunu bekler).
+    // Bir sey satin alininca (ana menu turu bunu bekler). Magaza sekmesindeki alimlar da buradan duyurulur.
     public static event System.Action Purchased;
 
-    private void BoughtLives(RectTransform card)
-    {
-        AudioManager.Play(Sfx.Buy);
-        Purchased?.Invoke();
-        if (card != null)
-        {
-            card.transform.DOKill(true);
-            card.transform.DOPunchScale(Vector3.one * 0.12f, 0.3f, 6, 0.6f).SetUpdate(true).SetLink(card.gameObject);
-            UIBurst.Spawn(fxLayer, ToFxPosition(card), burstSprite, new Color(1f, 0.36f, 0.45f), 16, 200f);
-        }
-        CountWalletTo(PlayerData.Notes);
-        RefreshLives();
-    }
-
-    private void DeniedLives(RectTransform card)
-    {
-        AudioManager.Play(Sfx.Deny);
-        if (card != null)
-        {
-            card.DOKill(true);
-            card.DOShakeAnchorPos(0.3f, new Vector2(16f, 0f), 18).SetUpdate(true).SetLink(card.gameObject);
-        }
-        FlashWalletRed();
-    }
-
-    private void RefreshLives()
-    {
-        if (refillButton == null) return;
-        bool full = Lives.IsFull || Lives.IsUnlimited;
-        refillButton.interactable = !full;
-        if (refillLabel != null) refillLabel.text = full ? Loc.T("FULL") : RefillPrice.ToString();
-    }
+    private void OnEnable() => StoreItems.Purchased += RaisePurchased;
+    private void OnDisable() => StoreItems.Purchased -= RaisePurchased;
+    private static void RaisePurchased() => Purchased?.Invoke();
 
     private void Bought(ShopCard card, Color burstColor)
     {
