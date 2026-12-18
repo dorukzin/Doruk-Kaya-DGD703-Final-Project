@@ -135,6 +135,17 @@ public class MascotGuide : MonoBehaviour
                     "Hey! I'm ROKO. Welcome to RIFF RUSH!",
                     "This is REGULAR mode: match notes and clear the levels one by one.",
                 };
+            case TourIntro:
+                return new[]
+                {
+                    "Nice playing, boss! Now let me show you the whole game in one go.",
+                };
+            case TourEnd:
+                return new[]
+                {
+                    "That's RIFF RUSH! Clear levels, run in ADVENTURE, unlock the STORY and grab new looks in the SHOP.",
+                    "I put 100 notes in your wallet. Now keep playing. Have fun!",
+                };
             case TabAdventure:
                 return new[]
                 {
@@ -165,7 +176,7 @@ public class MascotGuide : MonoBehaviour
     }
 
     public const string TabHome = "tab_home", TabAdventure = "tab_adventure", TabShop = "tab_shop",
-        TabLeaderboard = "tab_leaderboard", TabStory = "tab_story";
+        TabLeaderboard = "tab_leaderboard", TabStory = "tab_story", TourIntro = "tour_intro", TourEnd = "tour_end";
 
     public bool IsShowing => pages != null;
 
@@ -220,7 +231,11 @@ public class MascotGuide : MonoBehaviour
         bg.type = Image.Type.Sliced;
         bg.pixelsPerUnitMultiplier = bubbleImage != null ? bubbleImage.pixelsPerUnitMultiplier : 1f;
         bg.color = bubbleImage != null ? bubbleImage.color : new Color(0.5f, 0.2f, 0.1f);
-        bg.raycastTarget = false;
+        // Ipucu kutusuna dokununca kutu kapanir (tahtanin geri kalani dokunusu almaya devam eder).
+        bg.raycastTarget = true;
+        var dismiss = tipPanel.gameObject.AddComponent<Button>();
+        dismiss.transition = Selectable.Transition.None;
+        dismiss.onClick.AddListener(() => { if (tipMode) HideTip(null); });
 
         var face = new GameObject("TipRoko", typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
         face.SetParent(tipPanel, false);
@@ -354,12 +369,23 @@ public class MascotGuide : MonoBehaviour
     }
 
     // Ekranin herhangi bir yerine dokunus (UI isini beklemeden): sonraki cumle.
+    // Kutu daha kayarken dokunulursa animasyon atlanir ve yazi hemen gelir.
     private void Update()
     {
-        if (tipMode || pages == null || busy || Time.unscaledTime < shownAt + 0.25f) return;
+        if (tipMode || pages == null) return;
         var pointer = Pointer.current;
-        if (pointer != null && pointer.press.wasPressedThisFrame) Next();
+        bool pressed = pointer != null && pointer.press.wasPressedThisFrame;
+        if (!pressed) return;
+        if (busy)
+        {
+            if (introTween != null && introTween.IsActive() && introTween.IsPlaying()) introTween.Complete(true);
+            return;
+        }
+        if (Time.unscaledTime < shownAt + 0.12f) return;
+        Next();
     }
+
+    private Tween introTween;
 
     private void OnDestroy()
     {
@@ -398,7 +424,7 @@ public class MascotGuide : MonoBehaviour
         tipPanel.DOKill();
         tipPanel.anchoredPosition = new Vector2(0f, -420f);
         busy = true;
-        tipPanel.DOAnchorPosY(26f, 0.4f).SetEase(Ease.OutBack).SetLink(tipPanel.gameObject)
+        introTween = tipPanel.DOAnchorPosY(26f, 0.4f).SetEase(Ease.OutBack).SetLink(tipPanel.gameObject)
             .OnComplete(() => { busy = false; ShowPage(); StartFaces(); });
         if (hintText != null) hintText.text = Loc.T("TAP TO CONTINUE");
     }

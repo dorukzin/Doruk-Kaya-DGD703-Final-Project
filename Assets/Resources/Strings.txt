@@ -505,3 +505,25 @@ COULD NOT DELETE THE ACCOUNT = HESAP SİLİNEMEDİ
 
 # ---- Geri tusu
 PRESS BACK AGAIN TO EXIT = ÇIKMAK İÇİN TEKRAR GERİ BAS
+
+# ---- Ilk acilis turu ve ROKO demosu
+Tap LEVEL {0} to play! = Oynamak için SEVİYE {0} butonuna dokun!
+Nice playing, boss! Now let me show you the whole game in one go. = Harika çaldın patron! Şimdi sana oyunun tamamını bir seferde göstereyim.
+That's RIFF RUSH! Clear levels, run in ADVENTURE, unlock the STORY and grab new looks in the SHOP. = İşte RIFF RUSH! Seviyeleri geç, MACERA'da koş, HİKAYE'yi aç ve MAĞAZA'dan yeni görünümler al.
+I put 100 notes in your wallet. Now keep playing. Have fun! = Cüzdanına 100 nota koydum. Şimdi oynamaya devam et. İyi oyunlar!
+Have fun! = İyi oyunlar!
+WATCH ROKO PLAY! = ROKO'YU İZLE!
+GRAB NOTES - DODGE BROKEN STRINGS = NOTALARI TOPLA - KOPUK TELLERDEN KAÇ
+TAP TO PLAY YOURSELF = KENDİN OYNAMAK İÇİN DOKUN
+YOUR TURN! = SIRA SENDE!
+
+# ---- Ayarlar: ac/kapa dugmeleri
+ON = AÇIK
+OFF = KAPALI
+GRAPHICS = GRAFİK
+LOW = DÜŞÜK
+HIGH = YÜKSEK
+
+TODAY {0} = BUGÜN {0}
+DAILY NOTES FULL! GO FOR THE RECORD = GÜNLÜK NOTA DOLDU! ŞİMDİ REKOR ZAMANI
+VIBRATION = TİTREŞİM

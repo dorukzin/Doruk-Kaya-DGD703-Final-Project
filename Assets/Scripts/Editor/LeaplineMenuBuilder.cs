@@ -18,8 +18,8 @@ public static partial class LeaplineSceneBuilder
     private const float PageWidth = 1080f;
     private const float NavBarHeight = 250f;
 
-    private static readonly string[] PageNames = { "LeaderboardPage", "AdventurePage", "HomePage", "ShopPage", "SoonPage" };
-    private static readonly string[] TabLabels = { "LEADERBOARD", "ADVENTURE", "HOME", "SHOP", "STORY" };
+    private static readonly string[] PageNames = { "LeaderboardPage", "AdventurePage", "HomePage", "SoonPage", "ShopPage" };
+    private static readonly string[] TabLabels = { "LEADERBOARD", "ADVENTURE", "HOME", "STORY", "SHOP" };
 
     private static void BuildMainMenu()
     {
@@ -299,7 +299,7 @@ public static partial class LeaplineSceneBuilder
         SetRect(highlight, BottomCenter, BottomCenter, Center, new Vector2(0f, 136f), new Vector2(206f, 236f));
         AddSliced(highlight, Kit.ButtonPurple, Color.white);
 
-        Sprite[] icons = { Kit.IconTrophy, Kit.IconInfinity, Kit.IconGuitar, Kit.IconBag, Kit.IconStory ?? Kit.IconLock };
+        Sprite[] icons = { Kit.IconTrophy, Kit.IconInfinity, Kit.IconGuitar, Kit.IconStory ?? Kit.IconLock, Kit.IconBag };
         tabButtons = new Button[TabLabels.Length];
         var tabs = new RectTransform[TabLabels.Length];
         var iconRects = new RectTransform[TabLabels.Length];
@@ -809,11 +809,22 @@ public static partial class LeaplineSceneBuilder
     // HIKAYE: 10 perde karti (kayan liste) + ROKO'lu okuma paneli.
     private static StoryPage CreateStoryPage(RectTransform page, Transform canvas, TextMeshProUGUI walletText)
     {
+        // Ust: ROKO'nun galibiyet resmi (sahne isigi gibi sicak bir parlamanin onunde). Alt: perde listesi.
+        var heroGlow = CreateRect("StoryHeroGlow", page);
+        SetRect(heroGlow, TopCenter, TopCenter, Center, new Vector2(0f, -470f), new Vector2(900f, 520f));
+        AddImage(heroGlow, glowSprite, new Color(1f, 0.82f, 0.45f, 0.45f)).raycastTarget = false;
+        heroGlow.gameObject.AddComponent<TitleBreathe>();
+        var hero = CreateRect("StoryHero", page);
+        SetRect(hero, TopCenter, TopCenter, Center, new Vector2(0f, -470f), new Vector2(980f, 440f));
+        var heroImage = AddImage(hero, Kit.MascotVictory, Color.white);
+        heroImage.preserveAspect = true;
+        heroImage.raycastTarget = false;
+        if (Kit.MascotVictory == null) hero.gameObject.SetActive(false);
         AddRibbon(page, "StoryRibbon", "STORY", new Vector2(0f, -250f), 640f, out _, out _);
         var frame = CreateRect("StoryFrame", page);
         Stretch(frame, 0f);
         frame.offsetMin = new Vector2(30f, NavBarHeight + 150f);
-        frame.offsetMax = new Vector2(-30f, -340f);
+        frame.offsetMax = new Vector2(-30f, -700f);
         AddSliced(frame, Kit.Frame, Color.white);
         CreateScrollList("StoryList", frame, 26f, 16f, true, out RectTransform content);
 
@@ -854,30 +865,50 @@ public static partial class LeaplineSceneBuilder
             readLabels[i] = reads[i].GetComponentInChildren<TextMeshProUGUI>();
         }
 
-        // Okuma paneli: ROKO solda, konusma balonu sagda, DEVAM butonu.
-        var panel = CreatePanel(canvas, "StoryPanel", new Vector2(0.05f, 0.22f), new Vector2(0.95f, 0.78f), out RectTransform window);
+        // Okuma paneli: ustte ROKO portresi ve perde basligi, ortada genis krem kagit kart (koyu, buyuk yazi:
+        // uzun hikaye de rahat okunur), altta odul ve SOVU BASLAT.
+        var panel = CreatePanel(canvas, "StoryPanel", new Vector2(0.04f, 0.12f), new Vector2(0.96f, 0.88f), out RectTransform window);
         AddRibbon(window, "StoryPanelRibbon", "STORY", new Vector2(0f, 34f), 640f, out _, out _);
-        var panelTitle = CreateText("StoryPanelTitle", "ACT 1", window, 48f, FontStyles.Normal, Kit.Gold);
-        panelTitle.fontSharedMaterial = Kit.FontOutline;
-        AutoSize(panelTitle, 28f);
-        SetRect(panelTitle.rectTransform, TopCenter, TopCenter, TopCenter, new Vector2(0f, -110f), new Vector2(860f, 70f));
         var mascot = CreateRect("StoryMascot", window);
-        SetRect(mascot, BottomLeft, BottomLeft, BottomCenter, new Vector2(180f, 180f), new Vector2(380f, 380f));
-        var mascotImage = AddImage(mascot, Kit.MascotHappy, Color.white);
+        SetRect(mascot, TopLeft, TopLeft, Center, new Vector2(190f, -250f), new Vector2(280f, 280f));
+        var mascotRing = CreateRect("StoryMascotRing", mascot);
+        SetRect(mascotRing, Center, Center, Center, Vector2.zero, new Vector2(270f, 270f));
+        AddImage(mascotRing, circleSprite, Kit.Hex("#F2C35A")).raycastTarget = false;
+        var mascotBack = CreateRect("StoryMascotBack", mascot);
+        SetRect(mascotBack, Center, Center, Center, Vector2.zero, new Vector2(252f, 252f));
+        AddImage(mascotBack, circleSprite, Kit.Hex("#5A2E22")).raycastTarget = false;
+        var mascotFace = CreateRect("StoryMascotFace", mascot);
+        SetRect(mascotFace, Center, Center, Center, new Vector2(0f, 6f), new Vector2(268f, 268f));
+        var mascotImage = AddImage(mascotFace, Kit.MascotHappy, Color.white);
         mascotImage.preserveAspect = true;
+        mascotImage.raycastTarget = false;
         if (Kit.MascotHappy == null) mascot.gameObject.SetActive(false);
+        var panelTitle = CreateText("StoryPanelTitle", "ACT 1", window, 54f, FontStyles.Normal, Kit.Gold);
+        panelTitle.fontSharedMaterial = Kit.FontOutline;
+        panelTitle.alignment = TextAlignmentOptions.MidlineLeft;
+        AutoSize(panelTitle, 30f);
+        SetRect(panelTitle.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), TopLeft, new Vector2(360f, -170f), new Vector2(-400f, 160f));
         var bubble = CreateRect("StoryBubble", window);
-        SetRect(bubble, TopRight, TopRight, TopRight, new Vector2(-34f, -200f), new Vector2(560f, 560f));
-        AddSliced(bubble, Kit.Inset, Color.white, 1.4f);
-        var panelText = CreateText("StoryPanelText", "", bubble, 44f, FontStyles.Normal, Kit.Cream);
+        Stretch(bubble, 0f);
+        bubble.offsetMin = new Vector2(40f, 230f);
+        bubble.offsetMax = new Vector2(-40f, -420f);
+        AddSliced(bubble, Kit.Paper, Color.white, 1.2f);
+        var tail = CreateRect("StoryBubbleTail", bubble);
+        SetRect(tail, TopLeft, TopLeft, Center, new Vector2(150f, 4f), new Vector2(56f, 56f));
+        tail.localEulerAngles = new Vector3(0f, 0f, 45f);
+        AddImage(tail, null, Kit.Hex("#FFF8EA")).raycastTarget = false;
+        tail.SetAsFirstSibling();
+        var panelText = CreateText("StoryPanelText", "", bubble, 44f, FontStyles.Normal, Kit.Ink);
+        panelText.fontSharedMaterial = Kit.FontSoft;
         panelText.alignment = TextAlignmentOptions.TopLeft;
-        AutoSize(panelText, 22f);
-        Stretch(panelText.rectTransform, 28f);
-        var reward = CreateText("StoryPanelReward", "+50", window, 46f, FontStyles.Normal, Kit.Gold);
+        panelText.lineSpacing = 12f;
+        AutoSize(panelText, 32f);
+        Stretch(panelText.rectTransform, 44f);
+        var reward = CreateText("StoryPanelReward", "+50", window, 50f, FontStyles.Normal, Kit.Gold);
         reward.fontSharedMaterial = Kit.FontOutline;
-        SetRect(reward.rectTransform, BottomLeft, BottomLeft, Center, new Vector2(170f, 130f), new Vector2(300f, 70f));
+        SetRect(reward.rectTransform, BottomLeft, BottomLeft, Center, new Vector2(190f, 118f), new Vector2(300f, 80f));
         var continueButton = CreateButton("StoryContinueButton", "CONTINUE", window, Kit.ButtonGreen, 56f);
-        SetRect((RectTransform)continueButton.transform, BottomRight, BottomRight, BottomCenter, new Vector2(-300f, 48f), new Vector2(440f, 140f));
+        SetRect((RectTransform)continueButton.transform, BottomRight, BottomRight, BottomCenter, new Vector2(-290f, 48f), new Vector2(460f, 140f));
 
         var story = page.gameObject.AddComponent<StoryPage>();
         var so = new SerializedObject(story);

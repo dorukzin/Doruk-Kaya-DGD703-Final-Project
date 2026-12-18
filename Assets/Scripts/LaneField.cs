@@ -14,7 +14,7 @@ public class LaneField : MonoBehaviour
     [Tooltip("Tel sayisina gore iki tel arasi mesafe (index = tel sayisi). Ekran 1080 genislikte.")]
     [SerializeField] private float[] spacingByCount = { 270f, 270f, 270f, 270f, 230f, 190f, 160f };
     [Tooltip("Tel kalinliklari: kalin Mi (E) -> ince Mi (e).")]
-    [SerializeField] private float[] thickness = { 12f, 10.5f, 9f, 7f, 5.5f, 4.5f };
+    [SerializeField] private float[] thickness = { 17f, 15f, 13.5f, 12f, 10.5f, 9.5f }; // kalin: acik sapta da teller hemen secilsin
     [Tooltip("0'dan buyukse sahne acilinca bu kadar tel kurulur (menu).")]
     [SerializeField] private int buildOnStart;
     [Tooltip("-1 = oyuncunun secili gitari")]

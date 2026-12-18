@@ -30,6 +30,8 @@ public class PlayerOrb : MonoBehaviour
     public bool IsInvulnerable => Time.time < invulnerableUntil;
     public bool HasShield { get; private set; }
     public bool InputEnabled { get; set; } = true;
+    // ROKO demosu: oyuncunun kaydirmasi/tuslari yok sayilir, top otopilotla oynar.
+    public bool UserBlocked { get; set; }
     // REGULAR'daki "ters kontrol" bolumleri: sola kaydirinca saga gider.
     public bool Reversed { get; set; }
     public float Y => rect.anchoredPosition.y;
@@ -45,7 +47,7 @@ public class PlayerOrb : MonoBehaviour
     private void Update()
     {
         Keyboard keyboard = Keyboard.current;
-        if (keyboard == null) return;
+        if (keyboard == null || UserBlocked) return;
 
         if (keyboard.aKey.wasPressedThisFrame || keyboard.leftArrowKey.wasPressedThisFrame) Move(-1);
         if (keyboard.dKey.wasPressedThisFrame || keyboard.rightArrowKey.wasPressedThisFrame) Move(1);

@@ -63,19 +63,20 @@ public static class LeaplineGuitarArt
         Color pearl = Hex("#B9B1A0");
         Color nickelFret = Hex("#C3C8D2");
         Color rosewoodDark = Hex("#4A2A16"), rosewoodLight = Hex("#7A4724");
-        Color ebonyDark = Hex("#2E1B10"), ebonyLight = Hex("#4E2F1B");
+
         Color bronzeWound = Hex("#D9A66C"), bronzePlain = Hex("#ECE6DA");
         Color nickelWound = Hex("#B4BBC9"), nickelPlain = Hex("#E2E7EF");
         return new[]
         {
             new Spec
             {
-                Name = "MIDNIGHT", Price = 0, Body = GuitarBody.Electric,
-                WoodDark = ebonyDark, WoodLight = ebonyLight, Fret = nickelFret, Binding = Hex("#E3C79A"),
-                Inlays = new[] { Hex("#D8C8A8") }, // mat sedef: toplanacak bir seye benzemesin
-                BodyCenter = Hex("#8A2434"), BodyEdge = Hex("#2E0910"),
-                PickupTrim = Hex("#C9A66A"),
-                Wound = nickelWound, Plain = nickelPlain
+                // Varsayilan gitar: acik akcaagac (bej) sap, koyu ve kalin teller. Goz yormaz, teller hemen secilir.
+                Name = "MAPLE", Price = 0, Body = GuitarBody.Electric,
+                WoodDark = Hex("#D8C19A"), WoodLight = Hex("#E9DABD"), Fret = Hex("#9A9188"), Binding = Hex("#7A5A3C"),
+                Inlays = new[] { Hex("#6B5642") }, // koyu kahve nokta: toplanacak bir seye benzemesin
+                BodyCenter = Hex("#E7C996"), BodyEdge = Hex("#9A6A3E"),
+                PickupTrim = Hex("#5A4030"),
+                Wound = Hex("#5B4532"), Plain = Hex("#3F3A36")
             },
             new Spec
             {

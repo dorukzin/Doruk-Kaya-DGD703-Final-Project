@@ -4,7 +4,8 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Eslestirme ust paneli: kalan hamle, hedef kutulari (ikon + kalan sayi, bitince tik), puan cubugu + 3 yildiz.
+// Eslestirme ust paneli: kalan hamle, hedef kutulari (ikon + kalan sayi, bitince tik), yildiz cubugu.
+// Puan yazisi istege bagli (yeni sahnede yok, sadece cubuk dolar).
 public class PuzzleHud : MonoBehaviour
 {
     [SerializeField] private TextMeshProUGUI levelText;
@@ -57,7 +58,7 @@ public class PuzzleHud : MonoBehaviour
         }
         shownScore = 0;
         starsShown = 0;
-        scoreText.text = "0";
+        if (scoreText != null) scoreText.text = "0";
         scoreFill.fillAmount = 0f;
     }
 
@@ -119,8 +120,9 @@ public class PuzzleHud : MonoBehaviour
         scoreTween?.Kill();
         int from = shownScore;
         shownScore = score;
-        scoreTween = DOTween.To(() => from, v => { from = v; scoreText.text = v.ToString(); }, score, 0.35f).SetLink(gameObject);
-        if (score > from)
+        if (scoreText != null)
+            scoreTween = DOTween.To(() => from, v => { from = v; scoreText.text = v.ToString(); }, score, 0.35f).SetLink(gameObject);
+        if (scoreText != null && score > from)
         {
             scoreText.rectTransform.DOKill(true);
             scoreText.rectTransform.DOPunchScale(Vector3.one * 0.18f, 0.25f, 6, 0.6f).SetLink(scoreText.gameObject);

@@ -33,6 +33,7 @@ public static partial class LeaplineUiKit
 
     public static Sprite ButtonGreen, ButtonGold, ButtonBlue, ButtonRed, ButtonPurple, ButtonDark;
     public static Sprite Frame, Tile, Inset, Pill, NavBar, Ribbon, Round;
+    public static Sprite Paper, SwitchTrack, SwitchKnob;
     public static Sprite IconTrophy, IconInfinity, IconGuitar, IconBag, IconLock, IconGear, IconFriends;
     public static Sprite IconStar, IconStarEmpty, IconPlay, IconGem, IconCheck, IconCrown, IconClose, IconPause, IconHeart;
     public static Sprite PickGold, PickGreen, PickDark, PickRed;
@@ -79,6 +80,9 @@ public static partial class LeaplineUiKit
         NavBar = Save("UI_Panel_NavBar", DrawNavBar(), new Vector4(60, 20, 60, 60));
         Ribbon = Save("UI_Panel_Ribbon", DrawRibbon(), new Vector4(110, 40, 110, 40));
         Round = Save("UI_Button_Round", DrawRound(), Vector4.zero);
+        Paper = Save("UI_Panel_Paper", DrawPaper(), new Vector4(44, 44, 44, 44));
+        SwitchTrack = Save("UI_Switch_Track", DrawSwitchTrack(), new Vector4(48, 48, 48, 48));
+        SwitchKnob = Save("UI_Switch_Knob", DrawSwitchKnob(), Vector4.zero);
 
         IconTrophy = Save("UI_Icon_Trophy", DrawTrophy(), Vector4.zero);
         IconInfinity = Save("UI_Icon_Infinity", DrawInfinity(), Vector4.zero);
@@ -104,7 +108,7 @@ public static partial class LeaplineUiKit
 
         NoteWhite = Save("UI_Note_White", DrawNote(Color.white, Hex("#F1D9D3"), false), Vector4.zero);
         NoteGold = Save("UI_Note_Gold", DrawNote(Hex("#FFF09A"), Hex("#F29A1E"), false), Vector4.zero);
-        NoteSour = Save("UI_Note_Sour", DrawNote(Hex("#88584C"), Hex("#572C21"), true), Vector4.zero);
+        NoteSour = Save("UI_Note_Sour", DrawNote(Hex("#C39BF2"), Hex("#7A4AC4"), true), Vector4.zero);
 
         PianoBody = Save("UI_Piano_Body", DrawPianoBody(), Vector4.zero);
         PianoInterior = Save("UI_Piano_Inside", DrawPianoInterior(), Vector4.zero);
@@ -264,6 +268,44 @@ public static partial class LeaplineUiKit
         c.Fill(p => RoundRect(p, mid + new Vector2(0f, 3f), new Vector2(58f, 56f), 29f), p => Vertical(p, Hex("#B15F4B"), Hex("#783E30"), 120f, 12f));
         c.Fill(p => Mathf.Max(Mathf.Abs(RoundRect(p, mid + new Vector2(0f, 3f), new Vector2(58f, 56f), 29f)) - 1.5f, -(p.y - 96f)),
             _ => new Color(1f, 1f, 1f, 0.28f));
+        return c;
+    }
+
+    // Kagit kart: krem zemin, yumusak kahve kenar. Uzun yazilar (hikaye) koyu renkle rahat okunur. 128x128, 9-slice 44.
+    private static Canvas DrawPaper()
+    {
+        const int size = 128;
+        var c = new Canvas(size, size);
+        Vector2 mid = new Vector2(64f, 64f);
+        c.Fill(p => RoundRect(p, mid, new Vector2(63f, 63f), 34f), _ => Hex("#6B4A33"));
+        c.Fill(p => RoundRect(p, mid + new Vector2(0f, 1f), new Vector2(59f, 58f), 30f), p => Vertical(p, Hex("#FFF8EA"), Hex("#F0DFC0"), 120f, 8f));
+        c.Fill(p => Mathf.Max(Mathf.Abs(RoundRect(p, mid + new Vector2(0f, 1f), new Vector2(59f, 58f), 30f)) - 1.4f, -(p.y - 100f)),
+            _ => new Color(1f, 1f, 1f, 0.7f));
+        return c;
+    }
+
+    // Ac/kapa dugmesinin yolu: beyaz-gri hap (renk Image.color ile verilir: acik yesil, kapali kahve). 160x96, 9-slice 48.
+    private static Canvas DrawSwitchTrack()
+    {
+        var c = new Canvas(160, 96);
+        Vector2 mid = new Vector2(80f, 48f);
+        c.Fill(p => RoundRect(p, mid, new Vector2(79f, 47f), 47f), _ => new Color(0.16f, 0.09f, 0.06f, 0.9f));
+        c.Fill(p => RoundRect(p, mid, new Vector2(74f, 42f), 42f), p => Vertical(p, Hex("#C9C9C9"), Color.white, 88f, 8f));
+        c.Fill(p => Mathf.Max(RoundRect(p, mid, new Vector2(74f, 42f), 42f), -(p.y - 74f)),
+            p => new Color(0f, 0f, 0f, 0.22f * Mathf.InverseLerp(74f, 90f, p.y)));
+        return c;
+    }
+
+    // Ac/kapa dugmesinin topuzu: krem daire, koyu kenar ve ustte parlama. 96x96.
+    private static Canvas DrawSwitchKnob()
+    {
+        const int size = 96;
+        var c = new Canvas(size, size);
+        Vector2 mid = new Vector2(48f, 48f);
+        c.Fill(p => Circle(p, mid + new Vector2(0f, -3f), 45f), _ => new Color(0f, 0f, 0f, 0.3f));
+        c.Fill(p => Circle(p, mid, 44f), _ => Hex("#4A2A1C"));
+        c.Fill(p => Circle(p, mid, 40f), p => Vertical(p, Hex("#FFFDF6"), Hex("#EAD7B6"), 88f, 8f));
+        c.Fill(p => Circle(p, mid + new Vector2(-10f, 14f), 13f), _ => new Color(1f, 1f, 1f, 0.55f));
         return c;
     }
 
@@ -519,7 +561,7 @@ public static partial class LeaplineUiKit
         if (sour)
         {
             Vector2[] crack = { new Vector2(36f, 44f), new Vector2(46f, 32f), new Vector2(52f, 40f), new Vector2(62f, 26f) };
-            c.Fill(p => Polyline(p, crack) - 3f, _ => Hex("#FF4F99"));
+            c.Fill(p => Polyline(p, crack) - 3f, _ => Hex("#FFE07A"));
         }
         else c.Fill(p => Circle(p, new Vector2(40f, 42f), 7f), _ => new Color(1f, 1f, 1f, 0.55f));
         return c;

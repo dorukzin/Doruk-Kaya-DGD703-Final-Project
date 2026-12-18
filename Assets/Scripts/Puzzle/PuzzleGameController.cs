@@ -37,6 +37,8 @@ public class PuzzleGameController : MonoBehaviour
     [Tooltip("Kaybedince ALTIN PLAK ile +5 hamle (25, 40, sonra 60).")]
     [SerializeField] private Button plateButton;
     [SerializeField] private TextMeshProUGUI plateLabel;
+    [Tooltip("Sonuc kartinin ortasindaki ROKO (kazaninca mutlu, kaybedince uzgun).")]
+    [SerializeField] private ResultMascot resultMascot;
     [Header("Mekan")]
     [SerializeField] private Image locationBackground;
     [SerializeField] private Sprite[] locationSprites;
@@ -223,6 +225,7 @@ public class PuzzleGameController : MonoBehaviour
             view.PlayInvalid(a, b, null);
             return;
         }
+        Haptics.Tap();
         BeginMove();
         view.Play(a, b, result, OnStep, AfterMove);
     }
@@ -474,7 +477,13 @@ public class PuzzleGameController : MonoBehaviour
         secondaryLabel.text = Loc.T("REPLAY");
         secondaryButton.gameObject.SetActive(Lives.CanPlay);
         AudioManager.Play(Sfx.Buy, 1f, 1f);
-        DOVirtual.DelayedCall(0.8f, () => resultPanel.Open()).SetLink(gameObject);
+        DOVirtual.DelayedCall(0.8f, () => OpenResult(true)).SetLink(gameObject);
+    }
+
+    private void OpenResult(bool happy)
+    {
+        resultPanel.Open();
+        if (resultMascot != null) resultMascot.Show(happy);
     }
 
     private void Lose()
@@ -497,7 +506,7 @@ public class PuzzleGameController : MonoBehaviour
         primaryButton.gameObject.SetActive(Lives.CanPlay);
         secondaryButton.gameObject.SetActive(false);
         ShowBanner("OUT OF MOVES");
-        DOVirtual.DelayedCall(0.9f, () => resultPanel.Open()).SetLink(gameObject);
+        DOVirtual.DelayedCall(0.9f, () => OpenResult(false)).SetLink(gameObject);
     }
 
     // Hamle bitti: reklam izleyip +5 hamle (denemede en fazla 2 kez), ALTIN PLAK ile +5 hamle (25, 40, 60...)
@@ -526,7 +535,7 @@ public class PuzzleGameController : MonoBehaviour
         secondaryLabel.text = Loc.T("GIVE UP");
         secondaryButton.gameObject.SetActive(true);
         ShowBanner("OUT OF MOVES");
-        DOVirtual.DelayedCall(0.9f, () => resultPanel.Open()).SetLink(gameObject);
+        DOVirtual.DelayedCall(0.9f, () => OpenResult(false)).SetLink(gameObject);
     }
 
     private void ContinueWithAd()
@@ -660,6 +669,12 @@ public class PuzzleGameController : MonoBehaviour
 
     public void Next()
     {
+        // Ilk acilis turu: 2. bolumden sonra ana menuye don, ROKO oyunun tamamini orada anlatir.
+        if (level.Number >= 2 && MainMenuController.TourPending)
+        {
+            LeaveTo("MainMenu");
+            return;
+        }
         GameSession.StartLevel(level.Number + 1);
         LeaveTo(SceneManager.GetActiveScene().name);
     }

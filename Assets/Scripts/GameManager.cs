@@ -89,6 +89,8 @@ public class GameManager : MonoBehaviour
     [SerializeField] private Sprite starEmpty;
     [SerializeField] private GameObject nextButton;
     [SerializeField] private TextMeshProUGUI restartLabel;
+    [Tooltip("Sonuc kartinin ortasindaki ROKO (mutlu / uzgun).")]
+    [SerializeField] private ResultMascot resultMascot;
 
     [Header("Kurallar")]
     [SerializeField] private int startLives = 3;
@@ -137,9 +139,20 @@ public class GameManager : MonoBehaviour
     [SerializeField] private Color magnetColor = new Color(0.86f, 0.40f, 0.32f);
 
     private const float ClickDelay = 0.2f;
-    private const float AdventureSpeed = 1.18f;
+    // ADVENTURE cok yavas baslar; asil hizi kombo verir (arka arkaya nota aldikca hizlanir, kacirinca yavaslar).
+    private const float AdventureSpeed = 0.62f;
+    private const float ComboSpeedPerNote = 16f;
+    private const float ComboSpeedMax = 760f;
+    // Duz bej zemin (gitar yok), koyu teller ve siyah notalar: goz yormaz, her sey hemen secilir.
+    private static readonly Color AdventureBeige = new Color(0.937f, 0.894f, 0.812f);
+    private static readonly Color AdventureInk = new Color(0.18f, 0.14f, 0.12f);
+    private static readonly Color AdventureWound = new Color(0.33f, 0.25f, 0.19f);
+    private static readonly Color AdventurePlain = new Color(0.25f, 0.22f, 0.2f);
     private const int StreakStep = 10;
-    private const float AdventureAccel = 1.35f;
+    private const float AdventureAccel = 0.25f;
+    private float comboBoost;
+    private Image leftGlow;
+    private Image rightGlow;
     // Ilk saniyelerde notalar oyuncunun teline (sonra bir yanina) gelir: alismak icin.
     private const float AdventureWarmup = 6f;
     private float adventureAccel;
@@ -153,6 +166,10 @@ public class GameManager : MonoBehaviour
     private State state;
     private int score;
     private int sparks;
+    // ADVENTURE: gidilen yol (puan buradan gelir) ve bugun daha kazanilabilecek nota.
+    private float distance;
+    private int noteBudget;
+    private bool budgetWarned;
     private int combo;
     private int lives;
     private float elapsed;
@@ -160,7 +177,6 @@ public class GameManager : MonoBehaviour
     private float timeFactor = 1f;
     private float distanceToNextRow;
     private float magnetLeft;
-    private float nextSpeedUpAt;
     private float lastLaneChangeAt = -99f;
     private int nextLaneStep;
     private bool isLeaving;
@@ -195,7 +211,6 @@ public class GameManager : MonoBehaviour
         ApplyMode();
         speed = 0f;
         distanceToNextRow = 300f;
-        nextSpeedUpAt = speedUpEvery;
 
         foreach (RectTransform template in new[] { sparkTemplate, barrierTemplate, warningTemplate, shieldTemplate, magnetTemplate, goldTemplate, sourTemplate, finishTemplate, hammerTemplate })
             if (template != null) template.gameObject.SetActive(false);
@@ -206,6 +221,11 @@ public class GameManager : MonoBehaviour
         if (countdownText != null) countdownText.alpha = 0f;
         if (hintGroup != null) hintGroup.alpha = 0f;
 
+        if (level == null)
+        {
+            noteBudget = AdventureRules.Grant(int.MaxValue, PlayerData.AdventureNotesToday);
+            hud.HideTimer();
+        }
         hud.SetScore(0, false);
         hud.SetSparks(0, false);
         hud.SetHeartCount(maxLives);
@@ -216,6 +236,7 @@ public class GameManager : MonoBehaviour
 
         lanes.Build(1);
         if (Piano) pianoFinale.DressStage(neck, lanes);
+        if (level == null) DressAdventure();
         player.SetLane(0);
         StartIntro();
     }
@@ -278,6 +299,7 @@ public class GameManager : MonoBehaviour
         }
         if (autoPilot && state == State.Playing) DriveAutoPilot();
 #endif
+        TickDemo();
 
         if (state == State.Paused || (state == State.Over && !celebrating)) return;
 
@@ -297,17 +319,23 @@ public class GameManager : MonoBehaviour
             return;
         }
 
-        speed = baseSpeed + adventureAccel * elapsed;
+        // Kombo hizi yumusak artar, seri bozulunca daha cabuk ama yine yumusak duser.
+        float comboTarget = Mathf.Min(combo * ComboSpeedPerNote, ComboSpeedMax);
+        // ADVENTURE hic yavaslamaz: seri bozulsa da kazanilan hiz kalir, oyun hep hizlanarak gider.
+        if (comboTarget > comboBoost) comboBoost = Mathf.MoveTowards(comboBoost, comboTarget, 160f * dt);
+        speed = Mathf.Max(speed, baseSpeed + adventureAccel * elapsed + comboBoost);
+        // Puan = gidilen yol: hizlandikca (seri yaptikca) daha cabuk artar.
+        distance += speed * dt;
+        int points = AdventureRules.DistancePoints(distance);
+        if (points != score)
+        {
+            score = points;
+            hud.SetScore(score, false);
+        }
         if (nextLaneStep < laneTimes.Length && elapsed >= laneTimes[nextLaneStep])
         {
             nextLaneStep++;
             AddLane();
-        }
-
-        if (elapsed >= nextSpeedUpAt)
-        {
-            nextSpeedUpAt += speedUpEvery;
-            if (elapsed - lastLaneChangeAt > 2f) PlaySpeedUp();
         }
 
         TickMagnet(dt);
@@ -607,6 +635,55 @@ public class GameManager : MonoBehaviour
         ResetLastFree();
         state = State.Playing;
         ShowBoss();
+        StartDemo();
+    }
+
+    // ------------------------------------------------------------ ROKO DEMOSU (ilk MACERA kosusu)
+    // Ilk kosunun ilk ~8 saniyesinde top kendi kendine oynar (otopilot), ROKO ne yapildigini soyler:
+    // notalari topla, kopuk tellerden kac. Bu surede can gitmez. Ekrana dokununca hemen oyuncuya gecer.
+    private const string DemoKey = "AdventureDemoSeen";
+    private const float DemoDuration = 8f;
+    private bool demo;
+    private float demoLeft;
+    private float demoStartedAt;
+    private Tween demoPulse;
+
+    private void StartDemo()
+    {
+        if (level != null || PlayerPrefs.GetInt(DemoKey, 0) == 1 || bannerText == null) return;
+        demo = true;
+        demoLeft = DemoDuration;
+        demoStartedAt = Time.unscaledTime;
+        player.UserBlocked = true;
+        DOTween.Kill(bannerText);
+        bannerText.transform.DOKill();
+        bannerText.text = Loc.T("WATCH ROKO PLAY!") + "\n<size=60%>" + Loc.T("GRAB NOTES - DODGE BROKEN STRINGS") + "\n" + Loc.T("TAP TO PLAY YOURSELF") + "</size>";
+        bannerText.color = Color.white;
+        bannerText.alpha = 1f;
+        bannerText.transform.localScale = Vector3.one;
+        demoPulse = bannerText.transform.DOScale(1.06f, 0.6f).SetLoops(-1, LoopType.Yoyo).SetEase(Ease.InOutSine).SetLink(bannerText.gameObject);
+    }
+
+    private void TickDemo()
+    {
+        if (!demo) return;
+        if (state != State.Playing) return;
+        DriveAutoPilot();
+        demoLeft -= Time.deltaTime;
+        Pointer pointer = Pointer.current;
+        bool tapped = pointer != null && pointer.press.wasPressedThisFrame && Time.unscaledTime > demoStartedAt + 0.6f;
+        if (demoLeft <= 0f || tapped) EndDemo();
+    }
+
+    private void EndDemo()
+    {
+        demo = false;
+        player.UserBlocked = false;
+        PlayerPrefs.SetInt(DemoKey, 1);
+        PlayerPrefs.Save();
+        demoPulse?.Kill();
+        bannerText.transform.localScale = Vector3.one;
+        ShowBanner("YOUR TURN!", mintColor);
     }
 
     // ------------------------------------------------------------ SERITLER
@@ -630,14 +707,8 @@ public class GameManager : MonoBehaviour
 
         AudioManager.Play(Sfx.NewLane);
         ShowBanner("NEW STRING!", sparkColor);
-
-        DOTween.Kill(this);
-        DOTween.Sequence()
-            .Append(DOTween.To(() => timeFactor, value => timeFactor = value, 0.35f, 0.12f))
-            .AppendInterval(0.45f)
-            .Append(DOTween.To(() => timeFactor, value => timeFactor = value, 1f, 0.5f).SetEase(Ease.InQuad))
-            .SetTarget(this)
-            .SetLink(gameObject);
+        // Agir cekim yok: ADVENTURE hicbir anda yavaslamaz.
+        Haptics.Tap();
     }
 
     // Serit eklenmeden hemen once ve hemen sonra kopuk tel gelmez.
@@ -789,17 +860,97 @@ public class GameManager : MonoBehaviour
             if (broken != null) broken.SetWireColor(lanes.StringColor(lane));
             item.Warning = SpawnWarning(lanes.X(lane), top);
         }
-        else if (kind == Kind.Spark) TintNote(rect, NoteColor(lane));
+        else if (kind == Kind.Spark)
+        {
+            if (level == null) TintNote(rect, AdventureInk, new Color(1f, 0.97f, 0.9f, 0.55f));
+            else TintNote(rect, NoteColor(lane));
+        }
         items.Add(item);
     }
 
     // Beyaz nota telin rengine boyanir; arkasindaki hale de ayni renkte.
-    private static void TintNote(RectTransform rect, Color color)
+    private static void TintNote(RectTransform rect, Color color) =>
+        TintNote(rect, Color.Lerp(color, Color.white, 0.25f), new Color(color.r, color.g, color.b, 0.4f));
+
+    private static void TintNote(RectTransform rect, Color core, Color glow)
     {
-        Transform glow = rect.Find("NoteGlow");
-        if (glow != null) glow.GetComponent<Image>().color = new Color(color.r, color.g, color.b, 0.4f);
-        Transform core = rect.Find("NoteCore");
-        if (core != null) core.GetComponent<Image>().color = Color.Lerp(color, Color.white, 0.25f);
+        Transform glowRect = rect.Find("NoteGlow");
+        if (glowRect != null) glowRect.GetComponent<Image>().color = glow;
+        Transform coreRect = rect.Find("NoteCore");
+        if (coreRect != null) coreRect.GetComponent<Image>().color = core;
+    }
+
+    // ADVENTURE gorunumu: gitar gizlenir, zemin duz bej, teller koyu; yanlarda kombo isiklari kurulur.
+    private void DressAdventure()
+    {
+        if (neck != null) neck.gameObject.SetActive(false);
+        GameObject background = GameObject.Find("BackgroundImage");
+        if (background != null && background.TryGetComponent(out Image backgroundImage))
+        {
+            backgroundImage.sprite = null;
+            backgroundImage.color = AdventureBeige;
+        }
+        Transform shade = world != null ? world.Find("TopShade") : null;
+        if (shade != null && shade.TryGetComponent(out Image shadeImage)) shadeImage.color = new Color(0.45f, 0.3f, 0.2f, 0.3f);
+        lanes.SetStringColors(AdventureWound, AdventurePlain);
+        BuildSideGlows();
+    }
+
+    // Kombo isiklari: ekranin iki kenarinda yumusak, sicak bir parlama. Nota hangi tarafta alindiysa o taraf yanar.
+    private void BuildSideGlows()
+    {
+        if (fxLayer == null) return;
+        const int width = 64;
+        var texture = new Texture2D(width, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+        for (int x = 0; x < width; x++)
+        {
+            float t = 1f - x / (width - 1f);
+            texture.SetPixel(x, 0, new Color(1f, 1f, 1f, t * t));
+        }
+        texture.Apply();
+        Sprite sprite = Sprite.Create(texture, new Rect(0f, 0f, width, 1f), new Vector2(0.5f, 0.5f));
+        leftGlow = MakeSideGlow("ComboGlowLeft", sprite, 0f);
+        rightGlow = MakeSideGlow("ComboGlowRight", sprite, 1f);
+    }
+
+    private Image MakeSideGlow(string name, Sprite sprite, float side)
+    {
+        var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+        var rect = (RectTransform)go.transform;
+        rect.SetParent(fxLayer, false);
+        rect.SetAsFirstSibling();
+        rect.anchorMin = new Vector2(side, 0f);
+        rect.anchorMax = new Vector2(side, 1f);
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.sizeDelta = new Vector2(260f, 0f);
+        rect.anchoredPosition = new Vector2(side < 0.5f ? 130f : -130f, 0f);
+        if (side > 0.5f) rect.localScale = new Vector3(-1f, 1f, 1f);
+        var image = go.GetComponent<Image>();
+        image.sprite = sprite;
+        image.raycastTarget = false;
+        image.color = Color.clear;
+        return image;
+    }
+
+    // Seri buyudukce isik guclenir ve rengi degisir (bal -> mercan -> gul -> adacayi). Hepsi sicak ve mat, neon degil.
+    private void FlashSide(float x, bool both)
+    {
+        if (leftGlow == null) return;
+        Color color = combo < 10 ? new Color(0.96f, 0.76f, 0.4f)
+            : combo < 20 ? new Color(0.93f, 0.55f, 0.42f)
+            : combo < 30 ? new Color(0.85f, 0.5f, 0.58f)
+            : new Color(0.5f, 0.72f, 0.64f);
+        color.a = Mathf.Lerp(0.14f, 0.4f, Mathf.Clamp01(combo / 30f)) * (both ? 1.25f : 1f);
+        bool center = Mathf.Abs(x) < 40f;
+        if (both || center || x < 0f) PulseGlow(leftGlow, center && !both ? color * new Color(1f, 1f, 1f, 0.6f) : color);
+        if (both || center || x > 0f) PulseGlow(rightGlow, center && !both ? color * new Color(1f, 1f, 1f, 0.6f) : color);
+    }
+
+    private static void PulseGlow(Image image, Color color)
+    {
+        image.DOKill();
+        image.color = color;
+        image.DOFade(0f, 0.65f).SetEase(Ease.OutQuad).SetLink(image.gameObject);
     }
 
     // Juice: kopuk tel ekrana girmeden once seridin tepesinde pembe "!" belirir ve sakin bir nabizla atar.
@@ -954,19 +1105,31 @@ public class GameManager : MonoBehaviour
         combo++;
         sparks += value;
         int multiplier = Multiplier;
-        score += multiplier * value;
-        hud.SetScore(score, true);
-        hud.SetSparks(sparks, true);
-        hud.SetCombo(multiplier);
+        if (level != null)
+        {
+            score += multiplier * value;
+            hud.SetScore(score, true);
+            hud.SetCombo(multiplier);
+        }
+        // ADVENTURE: sayac bu oyunda kasaya girecek notayi gosterir (gunluk hak dolunca durur).
+        hud.SetSparks(level == null ? Mathf.Min(sparks, noteBudget) : sparks, true);
         // REGULAR: nota telin perdesinde calar (yol bir melodi olur); ADVENTURE: kombo pentatonikte yukselir.
         float pitch = level != null ? lanes.Pitch(item.Lane) * (gold ? 2f : 1f) : SparkPitch();
         AudioManager.Play(Piano ? Sfx.PianoNote : Sfx.Spark, pitch, gold ? 0.9f : 0.7f);
         lanes.Pluck(item.Lane, gold ? 14f : 7f);
         Color burstColor = gold ? sparkColor : NoteColor(item.Lane);
-        if (gold) ShowBanner("GOLD NOTE +5", sparkColor);
+        if (level == null) FlashSide(item.Rect.anchoredPosition.x, combo > 0 && combo % StreakStep == 0);
+        // Seri hizi artirir: oyuncu bunu "SPEED UP!" ile ogrenir (kombo yazilariyla cakismasin diye 5 ve 25'te).
+        if (level == null && (combo == 5 || combo == 25)) PlaySpeedUp();
+        if (level == null && !budgetWarned && sparks >= noteBudget && !demo)
+        {
+            budgetWarned = true;
+            ShowBanner("DAILY NOTES FULL! GO FOR THE RECORD", sparkColor);
+        }
+        else if (gold) ShowBanner("GOLD NOTE +5", sparkColor);
         // Seri: her 10 notada bir kombo yazisi (GOOD! -> GREAT! -> ... -> INCREDIBLE!), ekranin ust kisminda:
         // gelen notalari ve yolu kapatmaz (banner'in da ustunde, ust bilginin hemen altinda).
-        if (combo > 0 && combo % StreakStep == 0 && bannerText != null)
+        if (combo > 0 && combo % StreakStep == 0 && bannerText != null && !demo)
         {
             int streakLevel = combo / StreakStep;
             ComboCallout.Show(bannerText, streakLevel, new Vector2(Random.Range(-40f, 40f), 160f));
@@ -1096,9 +1259,10 @@ public class GameManager : MonoBehaviour
     private void LoseLife()
     {
         AddChase(chasePerHit);
-        if (state != State.Playing) return;
+        if (state != State.Playing || demo) return;
         lives--;
         combo = 0;
+        Haptics.Heavy();
         hud.SetCombo(1);
         hud.LoseHeart(lives);
         player.Hit();
@@ -1141,7 +1305,7 @@ public class GameManager : MonoBehaviour
 
     private void ShowBanner(string text, Color color)
     {
-        if (bannerText == null) return;
+        if (bannerText == null || demo) return; // demoda ROKO'nun yazisi ekranda kalir
         bannerText.text = Loc.T(text);
         bannerText.color = color;
         bannerText.alpha = 1f;
@@ -1199,6 +1363,7 @@ public class GameManager : MonoBehaviour
         get => autoPilot;
         set { autoPilot = value; Debug.Log("LEAPLINE: autopilot " + (value ? "ON" : "OFF")); }
     }
+#endif
     private float autoPilotNextMove;
     private int[] autoPath;
 
@@ -1256,7 +1421,6 @@ public class GameManager : MonoBehaviour
         player.Move(player.Reversed ? -direction : direction);
         autoPilotNextMove = Time.time + 0.11f;
     }
-#endif
 
     private void OnEscape()
     {
@@ -1293,6 +1457,7 @@ public class GameManager : MonoBehaviour
 
     private void UpdateClock()
     {
+        if (level == null) return; // ADVENTURE'da sure yok
         hud.SetTime(elapsed);
     }
 
@@ -1367,6 +1532,7 @@ public class GameManager : MonoBehaviour
         SetSparkLine(0, walletBefore);
         SetupButtons(level.Number < LevelCatalog.Count, "REPLAY");
         SetStars(stars, true);
+        mascotHappy = true;
 
         DOVirtual.DelayedCall(1.1f, () => ShowResult(earned, walletBefore, false, false), true).SetLink(gameObject);
     }
@@ -1392,6 +1558,7 @@ public class GameManager : MonoBehaviour
         SetSparkLine(0, walletBefore);
         SetupButtons(false, "RETRY");
         SetStars(0, false);
+        mascotHappy = false;
 
         DOVirtual.DelayedCall(0.6f, () => ShowResult(sparks, walletBefore, false, true), true).SetLink(gameObject);
     }
@@ -1426,12 +1593,13 @@ public class GameManager : MonoBehaviour
 #endif
         if (newBest) PlayerData.BestScore = score;
         int walletBefore = PlayerData.Notes;
-        PlayerData.AddNotes(sparks);
+        int earned = PlayerData.GrantAdventureNotes(sparks);
 
         resultTitle.text = Loc.T("GAME OVER");
         resultTitle.color = Color.white;
         resultScore.text = "0";
-        resultStats.text = Loc.F("BEST {0}", Mathf.Max(previousBest, score)) + "    " + Loc.F("TIME {0}", GameHud.FormatTime(elapsed));
+        resultStats.text = Loc.F("BEST {0}", Mathf.Max(previousBest, score)) + "    " +
+            Loc.F("TODAY {0}", PlayerData.AdventureNotesToday + " / " + AdventureRules.DailyNoteCap);
         resultNewBest.text = Loc.T("NEW BEST!");
         resultNewBest.gameObject.SetActive(newBest);
         SetSparkLine(0, walletBefore);
@@ -1440,7 +1608,8 @@ public class GameManager : MonoBehaviour
         SubmitToLeaderboard();
 
         // Carpmayi gorebilmek icin kisa bir bekleme.
-        DOVirtual.DelayedCall(0.6f, () => ShowResult(sparks, walletBefore, newBest, true), true).SetLink(gameObject);
+        mascotHappy = newBest;
+        DOVirtual.DelayedCall(0.6f, () => ShowResult(earned, walletBefore, newBest, !newBest), true).SetLink(gameObject);
     }
 
     // Rekor online tabloya gonderilir (tablo her oyuncunun en iyisini tutar). Sonuc gelince dunya sirasi yazilir.
@@ -1491,6 +1660,7 @@ public class GameManager : MonoBehaviour
     }
 
     private int starsToShow;
+    private bool mascotHappy;
 
     // Juice: sonuc karti pop + fade ile gelir, skor ve kazanilan kivilcim sayarak artar,
     // rekor kirildiysa "NEW BEST!" nabiz gibi atar, bolum bittiyse yildizlar sirayla dolar.
@@ -1498,6 +1668,7 @@ public class GameManager : MonoBehaviour
     {
         AudioManager.Play(playSad ? Sfx.GameOver : Sfx.Buy);
         resultPanel.Open();
+        if (resultMascot != null) resultMascot.Show(mascotHappy);
 
         int target = score;
         DOTween.To(() => 0, (int value) => resultScore.text = value.ToString(), target, Mathf.Clamp(target * 0.02f, 0.4f, 1.2f))

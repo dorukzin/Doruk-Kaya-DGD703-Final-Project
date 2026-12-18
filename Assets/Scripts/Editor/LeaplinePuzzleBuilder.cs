@@ -146,15 +146,6 @@ public static partial class LeaplineSceneBuilder
         art.FindPropertyRelative("SmokeCloud").objectReferenceValue = Kit.FxSmoke;
         bvSo.ApplyModifiedPropertiesWithoutUndo();
 
-        // ---- Mekan adi (ekranin altinda, tahtanin altinda)
-        var locationPill = CreateRect("LocationPill", canvas);
-        SetRect(locationPill, BottomCenter, BottomCenter, BottomCenter, new Vector2(0f, 70f), new Vector2(560f, 92f));
-        AddSafeArea(locationPill, SafeAreaShift.Mode.Bottom);
-        AddSliced(locationPill, Kit.Pill, Color.white, 1.4f);
-        var locationText = CreateText("LocationText", "MUSIC SHOP", locationPill, 40f, FontStyles.Normal, Kit.Gold);
-        Stretch(locationText.rectTransform, 12f);
-        AutoSize(locationText, 24f);
-
         // ---- Ust panel: [HAMLE] [hedefler + puan cubugu] [pause]
         var hudRoot = CreateRect("PuzzleHud", canvas);
         SetRect(hudRoot, TopCenter, TopCenter, TopCenter, new Vector2(0f, -36f), new Vector2(1030f, 320f));
@@ -172,35 +163,42 @@ public static partial class LeaplineSceneBuilder
         movesText.fontSharedMaterial = Kit.FontOutline;
         SetRect(movesText.rectTransform, Center, Center, Center, new Vector2(0f, -22f), new Vector2(200f, 140f));
 
-        var levelText = CreateText("LevelText", "LEVEL 1", hudRoot, 34f, FontStyles.Normal, Kit.Gold);
-        SetRect(levelText.rectTransform, TopCenter, TopCenter, TopCenter, new Vector2(10f, -22f), new Vector2(500f, 48f));
+        // Orta kutu: bolum adi, hedef kutulari (ikon + kalan sayi) ve yildiz cubugu. Puan yazisi yok.
+        var goalBox = CreateRect("GoalBox", hudRoot);
+        SetRect(goalBox, TopCenter, TopCenter, TopCenter, new Vector2(10f, -18f), new Vector2(612f, 284f));
+        AddSliced(goalBox, Kit.Frame, Color.white, 2.2f);
 
-        var goalRow = CreateRect("GoalRow", hudRoot);
-        SetRect(goalRow, TopCenter, TopCenter, TopCenter, new Vector2(10f, -62f), new Vector2(560f, 130f));
+        var levelText = CreateText("LevelText", "LEVEL 1", goalBox, 34f, FontStyles.Normal, Kit.Gold);
+        levelText.fontSharedMaterial = Kit.FontOutline;
+        SetRect(levelText.rectTransform, TopCenter, TopCenter, TopCenter, new Vector2(0f, -16f), new Vector2(500f, 46f));
+
+        var goalRow = CreateRect("GoalRow", goalBox);
+        SetRect(goalRow, TopCenter, TopCenter, TopCenter, new Vector2(0f, -62f), new Vector2(560f, 146f));
         var goalLayout = goalRow.gameObject.AddComponent<HorizontalLayoutGroup>();
         goalLayout.childAlignment = TextAnchor.MiddleCenter;
-        goalLayout.spacing = 26f;
+        goalLayout.spacing = 22f;
         goalLayout.childControlWidth = false;
         goalLayout.childControlHeight = false;
         goalLayout.childForceExpandWidth = false;
         goalLayout.childForceExpandHeight = false;
 
+        // Hedef kutusu: ustte sembol, altta "kac tane lazim".
         var goalTemplate = CreateRect("GoalTemplate", goalRow);
-        goalTemplate.sizeDelta = new Vector2(140f, 130f);
+        goalTemplate.sizeDelta = new Vector2(150f, 146f);
+        AddSliced(goalTemplate, Kit.Inset, Color.white, 1.8f);
         var goalIcon = CreateRect("Icon", goalTemplate);
-        SetRect(goalIcon, Center, Center, Center, new Vector2(-10f, 10f), new Vector2(98f, 98f));
+        SetRect(goalIcon, Center, Center, Center, new Vector2(0f, 20f), new Vector2(84f, 84f));
         AddImage(goalIcon, Kit.PieceColors[0], Color.white);
-        var goalCount = CreateText("Count", "10", goalTemplate, 48f, FontStyles.Normal, Kit.Cream);
+        var goalCount = CreateText("Count", "10", goalTemplate, 42f, FontStyles.Normal, Kit.Cream);
         goalCount.fontSharedMaterial = Kit.FontOutline;
-        goalCount.alignment = TextAlignmentOptions.BottomRight;
-        SetRect(goalCount.rectTransform, Center, Center, Center, new Vector2(16f, -8f), new Vector2(130f, 110f));
+        SetRect(goalCount.rectTransform, BottomCenter, BottomCenter, BottomCenter, new Vector2(0f, 6f), new Vector2(140f, 52f));
         var goalCheck = CreateRect("Check", goalTemplate);
-        SetRect(goalCheck, Center, Center, Center, new Vector2(38f, -34f), new Vector2(62f, 62f));
+        SetRect(goalCheck, BottomCenter, BottomCenter, BottomCenter, new Vector2(0f, 4f), new Vector2(54f, 54f));
         AddImage(goalCheck, Kit.IconCheck, Color.white);
         goalTemplate.gameObject.SetActive(false);
 
-        var scoreTrack = CreateRect("ScoreTrack", hudRoot);
-        SetRect(scoreTrack, TopCenter, TopCenter, TopCenter, new Vector2(10f, -254f), new Vector2(520f, 34f));
+        var scoreTrack = CreateRect("ScoreTrack", goalBox);
+        SetRect(scoreTrack, BottomCenter, BottomCenter, BottomCenter, new Vector2(0f, 30f), new Vector2(500f, 30f));
         AddImage(scoreTrack, barFillSprite, new Color(0f, 0f, 0f, 0.45f));
         var scoreFillRect = CreateRect("ScoreFill", scoreTrack);
         Stretch(scoreFillRect, 4f);
@@ -213,20 +211,16 @@ public static partial class LeaplineSceneBuilder
         for (int i = 0; i < 3; i++)
         {
             var mark = CreateRect("StarMark" + (i + 1), scoreTrack);
-            SetRect(mark, Center, Center, Center, new Vector2(-100f + i * 100f, 0f), new Vector2(62f, 62f));
+            SetRect(mark, Center, Center, Center, new Vector2(-100f + i * 100f, 0f), new Vector2(58f, 58f));
             starMarks[i] = AddImage(mark, Kit.IconStarEmpty, Color.white);
         }
-        var scoreText = CreateText("ScoreText", "0", hudRoot, 36f, FontStyles.Normal, Kit.Cream);
-        scoreText.fontSharedMaterial = Kit.FontOutline;
-        SetRect(scoreText.rectTransform, TopCenter, TopCenter, TopCenter, new Vector2(10f, -198f), new Vector2(400f, 44f));
 
-        var pauseButton = CreateIconButton("PauseButton", hudRoot, Kit.ButtonDark, Kit.IconPause, 120f, 64f);
+        var pauseButton = CreateIconButton("PauseButton", hudRoot, Kit.ButtonDark, Kit.IconPause, 120f, 78f);
         SetRect((RectTransform)pauseButton.transform, TopRight, TopRight, TopRight, new Vector2(-30f, -34f), new Vector2(120f, 120f));
 
         var hudSo = new SerializedObject(hud);
         hudSo.FindProperty("levelText").objectReferenceValue = levelText;
         hudSo.FindProperty("movesText").objectReferenceValue = movesText;
-        hudSo.FindProperty("scoreText").objectReferenceValue = scoreText;
         hudSo.FindProperty("scoreFill").objectReferenceValue = scoreFill;
         hudSo.FindProperty("scoreTrack").objectReferenceValue = scoreTrack;
         SetObjects(hudSo.FindProperty("starMarks"), starMarks);
@@ -266,7 +260,7 @@ public static partial class LeaplineSceneBuilder
         var settings = CreateSettingsPanel(canvas, manager);
 
         // ---- Sonuc paneli
-        var resultPanel = CreatePanel(canvas, "ResultPanel", new Vector2(0.07f, 0.22f), new Vector2(0.93f, 0.76f), out RectTransform resultWindow);
+        var resultPanel = CreatePanel(canvas, "ResultPanel", new Vector2(0.07f, 0.06f), new Vector2(0.93f, 0.69f), out RectTransform resultWindow);
         var starRow = CreateRect("ResultStarRow", resultWindow);
         SetRect(starRow, TopCenter, TopCenter, Center, new Vector2(0f, 186f), new Vector2(560f, 210f));
         var resultStars = new Image[3];
@@ -282,12 +276,13 @@ public static partial class LeaplineSceneBuilder
         var resultInfo = CreateText("ResultInfoText", "", resultWindow, 40f, FontStyles.Normal, Kit.Muted);
         AutoSize(resultInfo, 24f);
         SetRect(resultInfo.rectTransform, TopCenter, TopCenter, TopCenter, new Vector2(0f, -116f), new Vector2(840f, 56f));
-        var resultScore = CreateText("ResultScoreText", "0", resultWindow, 140f, FontStyles.Normal, Kit.Gold);
+        var resultMascot = CreateResultMascot(resultWindow, -168f, 360f);
+        var resultScore = CreateText("ResultScoreText", "0", resultWindow, 92f, FontStyles.Normal, Kit.Gold);
         resultScore.fontSharedMaterial = Kit.FontOutline;
-        SetRect(resultScore.rectTransform, TopCenter, TopCenter, TopCenter, new Vector2(0f, -176f), new Vector2(760f, 170f));
+        SetRect(resultScore.rectTransform, TopCenter, TopCenter, TopCenter, new Vector2(0f, -530f), new Vector2(760f, 104f));
 
         var rewardRow = CreateRect("ResultRewardRow", resultWindow);
-        SetRect(rewardRow, TopCenter, TopCenter, TopCenter, new Vector2(0f, -366f), new Vector2(860f, 74f));
+        SetRect(rewardRow, TopCenter, TopCenter, TopCenter, new Vector2(0f, -644f), new Vector2(860f, 74f));
         var rowLayout = rewardRow.gameObject.AddComponent<HorizontalLayoutGroup>();
         rowLayout.childAlignment = TextAnchor.MiddleCenter;
         rowLayout.spacing = 16f;
@@ -307,7 +302,7 @@ public static partial class LeaplineSceneBuilder
 
         // Kaybedince: ALTIN PLAK ile +5 hamle (odul satirinin yerinde durur, sadece devam teklifinde gorunur).
         var plateButton = CreateButton("PlateContinueButton", "+5 MOVES   25", resultWindow, Kit.ButtonGold, 50f);
-        SetRect((RectTransform)plateButton.transform, TopCenter, TopCenter, TopCenter, new Vector2(0f, -360f), new Vector2(600f, 140f));
+        SetRect((RectTransform)plateButton.transform, TopCenter, TopCenter, TopCenter, new Vector2(0f, -640f), new Vector2(600f, 140f));
         var plateLabel = plateButton.GetComponentInChildren<TextMeshProUGUI>();
         plateLabel.rectTransform.offsetMin += new Vector2(80f, 0f);
         var plateIcon = CreateRect("PlateContinueIcon", plateButton.transform);
@@ -356,9 +351,9 @@ public static partial class LeaplineSceneBuilder
         so.FindProperty("secondaryLabel").objectReferenceValue = secondaryButton.GetComponentInChildren<TextMeshProUGUI>();
         so.FindProperty("plateButton").objectReferenceValue = plateButton;
         so.FindProperty("plateLabel").objectReferenceValue = plateLabel;
+        so.FindProperty("resultMascot").objectReferenceValue = resultMascot;
         so.FindProperty("locationBackground").objectReferenceValue = locationBg;
         SetObjects(so.FindProperty("locationSprites"), new[] { Kit.BgMusicShop, Kit.BgConcertHall });
-        so.FindProperty("locationText").objectReferenceValue = locationText;
         so.ApplyModifiedPropertiesWithoutUndo();
 
         UnityEventTools.AddPersistentListener(pauseButton.onClick, new UnityAction(controller.Pause));

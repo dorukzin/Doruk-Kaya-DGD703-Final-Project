@@ -1,43 +1,53 @@
-using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// Settings ekrani: muzik sesi, efekt sesi, grafik kalitesi, dil (Ingilizce / Turkce). Ayarlar PlayerPrefs'e kaydedilir.
+// Settings ekrani: muzik sesi, efekt sesi, titresim, grafik kalitesi, dil (Ingilizce / Turkce). Ayarlar PlayerPrefs'e kaydedilir.
 // Main Menu ve Pause ekrani ayni scripti kullanir.
 public class SettingsMenu : MonoBehaviour
 {
     private const string QualityKey = "QualityLevel";
 
-    [SerializeField] private Slider musicSlider;
-    [SerializeField] private Slider sfxSlider;
-    [SerializeField] private TMP_Dropdown qualityDropdown;
+    // Muzik ve efekt: ac/kapa dugmeleri (tik kutusu ya da kaydirici yerine). Grafik: dokundukca sirayla degisen buton.
+    [SerializeField] private ToggleSwitch musicSwitch;
+    [SerializeField] private ToggleSwitch sfxSwitch;
+    [SerializeField] private ToggleSwitch vibrationSwitch;
+    [SerializeField] private Button qualityButton;
+    [SerializeField] private TMP_Text qualityText;
     [SerializeField] private Button languageButton;
     [SerializeField] private TMP_Text languageText;
+
+    private int quality;
 
     private void Start()
     {
         float music = AudioManager.LoadMusicVolume();
         float sfx = AudioManager.LoadSfxVolume();
-        int quality = Mathf.Clamp(PlayerPrefs.GetInt(QualityKey, QualitySettings.GetQualityLevel()),
-                                  0, QualitySettings.names.Length - 1);
+        quality = Mathf.Clamp(PlayerPrefs.GetInt(QualityKey, QualitySettings.GetQualityLevel()),
+                              0, QualitySettings.names.Length - 1);
 
         AudioManager.SetMusicVolume(music);
         AudioManager.SetSfxVolume(sfx);
         QualitySettings.SetQualityLevel(quality);
 
-        SetupSlider(musicSlider, music, OnMusicChanged);
-        SetupSlider(sfxSlider, sfx, OnSfxChanged);
-
-        if (qualityDropdown != null)
+        if (musicSwitch != null)
         {
-            qualityDropdown.ClearOptions();
-            qualityDropdown.AddOptions(new List<string>(QualitySettings.names));
-            qualityDropdown.SetValueWithoutNotify(quality);
-            qualityDropdown.RefreshShownValue();
-            qualityDropdown.onValueChanged.AddListener(OnQualityChanged);
+            musicSwitch.Set(music > 0.01f, false);
+            musicSwitch.Changed += OnMusicChanged;
         }
+        if (sfxSwitch != null)
+        {
+            sfxSwitch.Set(sfx > 0.01f, false);
+            sfxSwitch.Changed += OnSfxChanged;
+        }
+        if (vibrationSwitch != null)
+        {
+            vibrationSwitch.Set(Haptics.Enabled, false);
+            vibrationSwitch.Changed += on => Haptics.Enabled = on; // acinca ToggleSwitch zaten titrer
+        }
+        if (qualityButton != null) qualityButton.onClick.AddListener(OnQualityClicked);
+        ShowQuality();
 
         if (languageButton != null) languageButton.onClick.AddListener(OnLanguageClicked);
         ShowLanguage();
@@ -56,32 +66,32 @@ public class SettingsMenu : MonoBehaviour
         if (languageText != null) languageText.text = Loc.Current == Language.Turkish ? "T\u00DCRK\u00C7E" : "ENGLISH";
     }
 
-    private static void SetupSlider(Slider slider, float value, UnityEngine.Events.UnityAction<float> onChanged)
+    private void OnMusicChanged(bool on)
     {
-        if (slider == null) return;
-        slider.minValue = 0f;
-        slider.maxValue = 1f;
-        slider.SetValueWithoutNotify(value);
-        slider.onValueChanged.AddListener(onChanged);
-    }
-
-    private void OnMusicChanged(float value)
-    {
+        float value = on ? 1f : 0f;
         AudioManager.SetMusicVolume(value);
         PlayerPrefs.SetFloat(AudioManager.MusicVolumeKey, value);
     }
 
-    private void OnSfxChanged(float value)
+    private void OnSfxChanged(bool on)
     {
+        float value = on ? 1f : 0f;
         AudioManager.SetSfxVolume(value);
         PlayerPrefs.SetFloat(AudioManager.SfxVolumeKey, value);
-        AudioManager.Play(Sfx.Click, 1f, 0.6f);
     }
 
-    private void OnQualityChanged(int index)
+    private void OnQualityClicked()
     {
-        QualitySettings.SetQualityLevel(index);
-        PlayerPrefs.SetInt(QualityKey, index);
+        quality = (quality + 1) % Mathf.Max(1, QualitySettings.names.Length);
+        QualitySettings.SetQualityLevel(quality);
+        PlayerPrefs.SetInt(QualityKey, quality);
+        AudioManager.Play(Sfx.Click, 1f, 0.6f);
+        ShowQuality();
     }
 
+    private void ShowQuality()
+    {
+        if (qualityText == null || QualitySettings.names.Length == 0) return;
+        qualityText.text = Loc.T(QualitySettings.names[quality].ToUpperInvariant());
+    }
 }

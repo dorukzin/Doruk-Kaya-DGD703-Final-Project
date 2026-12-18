@@ -5,7 +5,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 // Ana menu. Ekranin ortasinda yatay kaydirilan 5 sayfa var, altta sekme cubugu:
-//   LEADERBOARD | ADVENTURE | HOME (bolumler) | SHOP | SOON
+//   LEADERBOARD | ADVENTURE | HOME (bolumler) | STORY | SHOP
 // Ust cubuk: ayarlar, kivilcim kasasi, arkadaslar ve REGULAR / ADVENTURE mod secici
 // (secici HOME ile ADVENTURE sayfasi arasinda gecis yapar, sayfa degisince kendisi de guncellenir).
 // PLAY'e basinca menu dagilir, ortada top belirir, yan teller ortadaki tele cekilir ve top telin ustune duser.
@@ -15,8 +15,8 @@ public class MainMenuController : MonoBehaviour
     public const int PageLeaderboard = 0;
     public const int PageAdventure = 1;
     public const int PageHome = 2;
-    public const int PageShop = 3;
-    public const int PageSoon = 4;
+    public const int PageSoon = 3;   // HIKAYE
+    public const int PageShop = 4;
 
     [Header("Sayfalar ve paneller")]
     [SerializeField] private MenuPager pager;
@@ -104,25 +104,27 @@ public class MainMenuController : MonoBehaviour
         UpdateAdventure();
         UpdateFriendBadge();
         PlayIntro();
-        ShopMenu.Purchased += OnPurchased;
         DOVirtual.DelayedCall(0.7f, RunTour).SetLink(gameObject);
     }
 
     // ------------------------------------------------------------ ILK ACILIS TURU
-    // Yeni oyuncu sirayla: REGULAR'da ilk bolum -> ADVENTURE'da ilk kosu -> magazadan bir alisveris -> liderlik tablosu.
-    // Her adim PlayerPrefs'te saklanir; oyuncu oyundan donunce tur kaldigi yerden devam eder.
-    // Turdan sonra her sekmenin ilk ziyaretinde ROKO o sekmeyi kisaca anlatir.
-    private const string TourKey = "MenuTour";
+    // Yeni oyuncu: ROKO kisaca selam verir, "SEVIYE 1'e dokun" der. Ilk iki bolum (kendi ogreticileriyle) oynanir,
+    // 2. bolumden sonra oyuncu ana menuye doner ve ROKO oyunun tamamini TEK SEFERDE anlatir:
+    // MACERA -> HIKAYE -> MAGAZA (100 nota hediye) -> SIRALAMA -> "Simdi oynamaya devam et, iyi oyunlar!".
+    // Adimlar PlayerPrefs'te saklanir.
+    private const string TourKey = "MenuTour2";
     private const string TourGiftKey = "MenuTourGift";
     private const int TourGift = 100;
-    private const int TourDone = 4;
+    private const int TourPlaying = 1;
+    private const int TourDone = 2;
 
     private static int TourStep
     {
         get
         {
             // Zaten oynamis oyuncu (eski kayit) zorunlu turu atlar, sekme anlatimlarini yine gorur.
-            int fallback = PlayerData.IsLevelCleared(1) || PlayerData.BestScore > 0 ? TourDone : 0;
+            int fallback = PlayerData.IsLevelCleared(2) || PlayerData.BestScore > 0 ? TourDone
+                : PlayerData.IsLevelCleared(1) ? TourPlaying : 0;
             return PlayerPrefs.GetInt(TourKey, fallback);
         }
         set
@@ -132,6 +134,9 @@ public class MainMenuController : MonoBehaviour
         }
     }
 
+    // Bulmaca sahnesi sorar: tur bitmediyse 2. bolumden sonra "SONRAKI" ana menuye doner (tur orada devam eder).
+    public static bool TourPending => TourStep < TourDone;
+
     private void RunTour()
     {
         if (guide == null || isLeaving) return;
@@ -139,31 +144,12 @@ public class MainMenuController : MonoBehaviour
         {
             case 0:
                 pager.GoTo(PageHome);
-                guide.Play(MascotGuide.TabHome, () => guide.ShowTip("Tap PLAY to start your first level!"));
+                guide.Play(MascotGuide.TabHome, ShowLevelTip);
                 break;
-            case 1:
-                pager.GoTo(PageAdventure);
-                guide.Play(MascotGuide.TabAdventure, () => guide.ShowTip("Tap PLAY and go for a high score!"));
-                break;
-            case 2:
-                pager.GoTo(PageShop);
-                if (PlayerPrefs.GetInt(TourGiftKey, 0) == 0)
-                {
-                    PlayerPrefs.SetInt(TourGiftKey, 1);
-                    PlayerData.AddNotes(TourGift);
-                    if (walletText != null) walletText.text = PlayerData.Notes.ToString();
-                    if (shop != null) shop.Show();
-                }
-                guide.Play(MascotGuide.TabShop, () => guide.ShowTip("Here are 100 notes! Tap an item to buy it."));
-                break;
-            case 3:
-                pager.GoTo(PageLeaderboard);
-                guide.Play(MascotGuide.TabLeaderboard, () =>
-                {
-                    TourStep = TourDone;
-                    guide.ShowTip("You're ready. Let's rock!");
-                    DOVirtual.DelayedCall(2.2f, () => guide.HideTip(null)).SetLink(gameObject);
-                });
+            case TourPlaying:
+                pager.GoTo(PageHome);
+                if (PlayerData.IsLevelCleared(2)) RunOverview();
+                else ShowLevelTip();
                 break;
             default:
                 ShowTabGuide(pager.Page);
@@ -171,12 +157,40 @@ public class MainMenuController : MonoBehaviour
         }
     }
 
-    private void OnPurchased()
+    private void ShowLevelTip()
     {
-        if (TourStep != 2 || guide == null) return;
-        TourStep = 3;
-        guide.HideTip(null);
-        DOVirtual.DelayedCall(1.3f, RunTour).SetLink(gameObject);
+        guide.ShowTip(Loc.F("Tap LEVEL {0} to play!", PlayerData.UnlockedLevel));
+    }
+
+    // Oyunun tamami tek seferde: her sayfaya gidilir, ROKO o sayfayi anlatir, sonra bir sonrakine gecilir.
+    private void RunOverview()
+    {
+        guide.Play(MascotGuide.TourIntro, () =>
+            TourPage(PageAdventure, MascotGuide.TabAdventure, () =>
+            TourPage(PageSoon, MascotGuide.TabStory, () =>
+            {
+                if (PlayerPrefs.GetInt(TourGiftKey, 0) == 0)
+                {
+                    PlayerPrefs.SetInt(TourGiftKey, 1);
+                    PlayerData.AddNotes(TourGift);
+                    if (walletText != null) walletText.text = PlayerData.Notes.ToString();
+                }
+                TourPage(PageShop, MascotGuide.TabShop, () =>
+                TourPage(PageLeaderboard, MascotGuide.TabLeaderboard, () =>
+                TourPage(PageHome, MascotGuide.TourEnd, () =>
+                {
+                    TourStep = TourDone;
+                    guide.ShowTip("Have fun!");
+                    DOVirtual.DelayedCall(2f, () => guide.HideTip(null)).SetLink(gameObject);
+                })));
+            })));
+    }
+
+    private void TourPage(int page, string key, System.Action next)
+    {
+        if (isLeaving) return;
+        pager.GoTo(page);
+        DOVirtual.DelayedCall(0.45f, () => guide.Play(key, next)).SetLink(gameObject);
     }
 
     private void ShowTabGuide(int page)
@@ -198,7 +212,6 @@ public class MainMenuController : MonoBehaviour
     {
         OnlineService.Changed -= OnOnlineChanged;
         PlayerData.NotesChanged -= OnNotesChanged;
-        ShopMenu.Purchased -= OnPurchased;
     }
 
     // Sandik / Sohret Yolu notasi: ust sayac hemen guncellenir (magazanin geri sayim animasyonu ustune yazar).
@@ -354,7 +367,6 @@ public class MainMenuController : MonoBehaviour
     public void PlayAdventure()
     {
         if (!CanLeave()) return;
-        if (TourStep == 1) TourStep = 2;
         GameSession.StartAdventure();
         returnPage = PageAdventure;
         PlayTransition();
@@ -370,7 +382,7 @@ public class MainMenuController : MonoBehaviour
             return;
         }
         if (!CanLeave()) return;
-        if (TourStep == 0) TourStep = 1;
+        if (TourStep == 0) TourStep = TourPlaying;
         GameSession.StartLevel(level);
         returnPage = PageHome;
         PlayTransition();

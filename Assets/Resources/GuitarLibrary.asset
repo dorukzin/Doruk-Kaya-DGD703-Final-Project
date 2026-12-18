@@ -13,14 +13,14 @@ MonoBehaviour:
   m_Name: GuitarLibrary
   m_EditorClassIdentifier: Assembly-CSharp::GuitarLibrary
   guitars:
-  - name: MIDNIGHT
+  - name: MAPLE
     price: 0
     body: 1
-    neckTexture: {fileID: 2800000, guid: 046cb732a6b0c844dbb467e7298580ed, type: 3}
-    bodySprite: {fileID: 21300000, guid: e48209072ab00e74f8e5ad04fc29a73f, type: 3}
-    previewSprite: {fileID: 21300000, guid: d0c5d88e2017fd64980a79267b41cb0f, type: 3}
-    woundString: {r: 0.7058824, g: 0.73333335, b: 0.7882353, a: 1}
-    plainString: {r: 0.8862745, g: 0.90588236, b: 0.9372549, a: 1}
+    neckTexture: {fileID: 2800000, guid: 5551b8820d395a844af7eab280f4ee6a, type: 3}
+    bodySprite: {fileID: 21300000, guid: 04ad22423a41b1d409b3c7e07957ced1, type: 3}
+    previewSprite: {fileID: 21300000, guid: 7222e247eb8533543a33634bd3724d3e, type: 3}
+    woundString: {r: 0.35686275, g: 0.27058825, b: 0.19607843, a: 1}
+    plainString: {r: 0.24705882, g: 0.22745098, b: 0.21176471, a: 1}
   - name: CAMPFIRE
     price: 60
     body: 0

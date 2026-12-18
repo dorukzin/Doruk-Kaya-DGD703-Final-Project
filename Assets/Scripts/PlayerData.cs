@@ -34,6 +34,27 @@ public static class PlayerData
         NotesChanged?.Invoke();
     }
 
+    // MACERA gunluk nota hakki (AdventureRules.DailyNoteCap). Gun degisince sifirlanir.
+    private const string AdventureDayKey = "AdventureNotesDay";
+    private const string AdventureEarnedKey = "AdventureNotesEarned";
+
+    private static string Today => System.DateTime.Now.ToString("yyyyMMdd");
+
+    public static int AdventureNotesToday =>
+        AdventureRules.EarnedToday(PlayerPrefs.GetString(AdventureDayKey, ""), Today, PlayerPrefs.GetInt(AdventureEarnedKey, 0));
+
+    // Toplanan notalarin gunluk hakka sigan kismini kasaya yazar; kac tanesinin yazildigini dondurur.
+    public static int GrantAdventureNotes(int requested)
+    {
+        int earned = AdventureNotesToday;
+        int give = AdventureRules.Grant(requested, earned);
+        if (give <= 0) return 0;
+        PlayerPrefs.SetString(AdventureDayKey, Today);
+        PlayerPrefs.SetInt(AdventureEarnedKey, earned + give);
+        AddNotes(give);
+        return give;
+    }
+
     public static bool TrySpend(int amount)
     {
         if (Notes < amount) return false;
@@ -98,7 +119,7 @@ public static class PlayerData
         }
     }
 
-    // 0 numarali gitar (MIDNIGHT) herkeste acik gelir.
+    // 0 numarali gitar (MAPLE) herkeste acik gelir.
     public static bool IsGuitarOwned(int guitar) => guitar == 0 || PlayerPrefs.GetInt(GuitarOwnedPrefix + guitar, 0) == 1;
 
     public static void UnlockGuitar(int guitar)

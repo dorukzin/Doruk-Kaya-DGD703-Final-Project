@@ -119,6 +119,12 @@ public class GameHud : MonoBehaviour
         magnetBar.fillAmount = fraction;
     }
 
+    // ADVENTURE'da sure gosterilmez.
+    public void HideTimer()
+    {
+        if (timerText != null) timerText.gameObject.SetActive(false);
+    }
+
     public void SetTime(float seconds)
     {
         if (timerText != null) timerText.text = FormatTime(seconds);

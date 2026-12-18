@@ -22,7 +22,7 @@ public class SwipeInput : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoi
 
     public void OnDrag(PointerEventData eventData)
     {
-        if (!tracking || player == null) return;
+        if (!tracking || player == null || player.UserBlocked) return;
 
         Vector2 delta = eventData.position - anchor;
         float threshold = Screen.width * thresholdRatio;

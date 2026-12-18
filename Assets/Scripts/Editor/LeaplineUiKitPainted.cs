@@ -8,7 +8,7 @@ public static partial class LeaplineUiKit
     public const string PaintedFolder = "Assets/Art/Painted";
 
     public static Sprite PowerShield, PowerMagnet;
-    public static Sprite IconStory, BgMusicShop, BgConcertHall, BgMenu, MascotCute, MascotHappy, SplashMain, SplashBlur, SplashBarFill;
+    public static Sprite IconStory, BgMusicShop, BgConcertHall, BgMenu, MascotCute, MascotHappy, MascotSad, MascotVictory, SplashMain, SplashBlur, SplashBarFill;
     public static Sprite[] NoteBuddy = new Sprite[4]; // el sallar, gosterir, sevinir, kosar
 
     private static void ApplyPaintedArt()
@@ -46,6 +46,8 @@ public static partial class LeaplineUiKit
         BgMenu = Painted("UI_Bg_Menu", null, 2048);
         MascotCute = PaintedAt("Assets/Art/Mascot/UI_Mascot_Cute.png", null, 1024);
         MascotHappy = PaintedAt("Assets/Art/Mascot/UI_Mascot_Happy.png", null, 1024);
+        MascotSad = PaintedAt("Assets/Art/Mascot/UI_Mascot_Sad.png", MascotHappy, 1024);
+        MascotVictory = PaintedAt("Assets/Art/Mascot/UI_Mascot_Victory.png", MascotHappy, 1024);
         SplashMain = PaintedAt("Assets/Art/Branding/UI_Splash_Main.png", null, 2048);
         SplashBlur = PaintedAt("Assets/Art/Branding/UI_Splash_Blur.png", null, 512);
         SplashBarFill = PaintedAt("Assets/Art/Branding/UI_Splash_BarFill.png", null, 1024, new Vector4(22f, 0f, 22f, 0f));
