@@ -1260,6 +1260,10 @@ public class GameManager : MonoBehaviour
     {
         AddChase(chasePerHit);
         if (state != State.Playing || demo) return;
+#if UNITY_EDITOR
+        // Video turunda otopilot acikken can gitmez (tur, Game Over'i pilotu kapatarak kendisi getirir).
+        if (VideoTour.Active && autoPilot) return;
+#endif
         lives--;
         combo = 0;
         Haptics.Heavy();
@@ -1617,9 +1621,14 @@ public class GameManager : MonoBehaviour
     {
         if (resultInfo == null) return;
 #if UNITY_EDITOR
+        if (VideoTour.Active)
+        {
+            resultInfo.text = "";
+            return;
+        }
         if (autoPilot)
         {
-            resultInfo.text = Loc.T("AUTOPILOT RUN - NOT SUBMITTED");
+            resultInfo.text = VideoTour.Active ? "" : Loc.T("AUTOPILOT RUN - NOT SUBMITTED");
             return;
         }
 #endif

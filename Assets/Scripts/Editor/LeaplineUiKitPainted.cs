@@ -65,7 +65,7 @@ public static partial class LeaplineUiKit
         importer.spriteImportMode = SpriteImportMode.Single;
         importer.mipmapEnabled = false;
         importer.alphaIsTransparency = true;
-        importer.maxTextureSize = maxSize;
+        importer.maxTextureSize = LeaplineSceneBuilder.FitMaxSize(importer, maxSize);
         importer.textureCompression = maxSize > 1024 ? TextureImporterCompression.Compressed : TextureImporterCompression.Uncompressed;
         importer.spriteBorder = border;
         importer.SaveAndReimport();

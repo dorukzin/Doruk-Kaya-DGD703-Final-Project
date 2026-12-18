@@ -98,9 +98,48 @@ public static partial class LeaplineSceneBuilder
         BuildStageShow();
         SetBuildOrder();
         ConfigureQualityLevels();
+        BuildPrefabs();
 
         EditorSceneManager.OpenScene(SplashPath);
         Debug.Log("LEAPLINE: Splash, MainMenu, Game ve Puzzle hazir. Build sirasi: Splash, MainMenu, Game, Puzzle.");
+    }
+
+    // ------------------------------------------------------------ PREFABS
+
+    private const string PrefabFolder = "Assets/Prefabs";
+
+    // Tekrar kullanilan UI parcalari Assets/Prefabs icine kaydedilir: stilli butonlar, animasyonlu panel, ac/kapa dugmesi.
+    // Sahneler ayni Create* yardimcilariyla kurulur, yani prefablar sahnedekilerle birebir ayni gorunur.
+    private static void BuildPrefabs()
+    {
+        if (!AssetDatabase.IsValidFolder(PrefabFolder)) AssetDatabase.CreateFolder("Assets", "Prefabs");
+        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+        var root = new GameObject("PrefabRoot", typeof(RectTransform), typeof(Canvas)).transform;
+
+        SavePrefab(CreateButton("ButtonPrimary", "PLAY", root, Kit.ButtonGreen, 58f).gameObject, 440f, 140f);
+        SavePrefab(CreateButton("ButtonSecondary", "REPLAY", root, Kit.ButtonGold, 50f).gameObject, 360f, 120f);
+        SavePrefab(CreateButton("ButtonInfo", "ENGLISH", root, Kit.ButtonBlue, 42f).gameObject, 420f, 110f);
+        SavePrefab(CreateButton("ButtonDanger", "QUIT", root, Kit.ButtonRed, 58f).gameObject, 370f, 140f);
+
+        var panel = CreatePanel(root, "PopupPanel", new Vector2(0.06f, 0.25f), new Vector2(0.94f, 0.75f), out RectTransform window);
+        AddRibbon(window, "PopupRibbon", "TITLE", new Vector2(0f, 34f), 660f, out _, out _);
+        CreateSwitch(window, -150f, "ExampleSwitch", "MUSIC");
+        SavePrefab(panel.gameObject, 0f, 0f);
+
+        var switchHolder = CreateRect("SwitchRow", root);
+        switchHolder.sizeDelta = new Vector2(920f, 140f);
+        CreateSwitch(switchHolder, 0f, "ToggleSwitch", "SOUND FX");
+        SavePrefab(switchHolder.gameObject, 0f, 0f);
+
+        Object.DestroyImmediate(root.gameObject);
+    }
+
+    private static void SavePrefab(GameObject go, float width, float height)
+    {
+        go.SetActive(true);
+        var rt = (RectTransform)go.transform;
+        if (width > 0f) rt.sizeDelta = new Vector2(width, height);
+        PrefabUtility.SaveAsPrefabAsset(go, PrefabFolder + "/" + go.name + ".prefab");
     }
 
     // ------------------------------------------------------------ SPLASH
@@ -1561,6 +1600,15 @@ public static partial class LeaplineSceneBuilder
         SavePng(texture, path);
     }
 
+    // Max Size resmin kendi boyutundan buyuk olmasin: 256'lik ikon 256, 1024'luk arka plan 1024 (ust sinir maxSize).
+    public static int FitMaxSize(TextureImporter importer, int maxSize)
+    {
+        importer.GetSourceTextureWidthAndHeight(out int width, out int height);
+        int size = 32;
+        while (size < Mathf.Max(width, height) && size < 8192) size *= 2;
+        return Mathf.Min(size, maxSize);
+    }
+
     // Texture Type = Sprite, mipmap kapali, mantikli Max Size, 9-slice border.
     private static Sprite ConfigureSprite(string path, int maxSize, Vector4 border)
     {
@@ -1569,7 +1617,7 @@ public static partial class LeaplineSceneBuilder
         importer.spriteImportMode = SpriteImportMode.Single;
         importer.mipmapEnabled = false;
         importer.alphaIsTransparency = true;
-        importer.maxTextureSize = maxSize;
+        importer.maxTextureSize = LeaplineSceneBuilder.FitMaxSize(importer, maxSize);
         importer.spriteBorder = border;
         importer.SaveAndReimport();
         return AssetDatabase.LoadAssetAtPath<Sprite>(path);

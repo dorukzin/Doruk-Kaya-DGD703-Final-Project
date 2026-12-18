@@ -617,6 +617,16 @@ public class PuzzleGameController : MonoBehaviour
         StartCoroutine(Finale());
     }
 
+    // Video turu (VideoTour): tahta bosken ipucu hamlesini oyuncu yapmis gibi oynar.
+    public bool TourIdle => state == State.Playing && !view.IsBusy;
+
+    public void TourMove()
+    {
+        if (!TourIdle) return;
+        (GridPos a, GridPos b)? move = board.FindHint();
+        if (move.HasValue) OnSwap(move.Value.a, move.Value.b);
+    }
+
     public void DebugLastMove()
     {
         if (state != State.Playing) return;

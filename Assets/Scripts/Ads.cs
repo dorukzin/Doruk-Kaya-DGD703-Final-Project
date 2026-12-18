@@ -88,7 +88,7 @@ public class Ads : MonoBehaviour
     // Zorunlu reklam: sayac dolduysa gosterir ve sifirlar; dolmadiysa hemen devam eder.
     public static void ShowInterstitialIfDue(Action done)
     {
-        if (instance == null || Showing || !InterstitialDue) { done?.Invoke(); return; }
+        if (instance == null || Showing || !InterstitialDue || VideoTour.Active) { done?.Invoke(); return; }
         LevelsSinceAd = 0;
         instance.Interstitial(done);
     }

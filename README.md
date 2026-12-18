@@ -5,6 +5,7 @@
 Name: Doruk Kaya · Student No: 240404040 · GitHub: [dorukzin](https://github.com/dorukzin)
 Unity version: 6000.3.10f1
 Figma board: [LEAPLINE - DGD703 UI Board](https://www.figma.com/design/GlZMuGucrP3caIBMkuZ2tu/LEAPLINE---DGD703-UI-Board) (made when the game was still called LEAPLINE)
+Gameplay video: `Video/Doruk-Kaya-Gameplay.mp4`
 
 ---
 
@@ -13,7 +14,7 @@ Figma board: [LEAPLINE - DGD703 UI Board](https://www.figma.com/design/GlZMuGucr
 RIFF RUSH (formerly LEAPLINE) is a portrait-mode mobile game with two modes, set in a warm, wooden music shop. ROKO, a rock-and-roll mascot, guides the player through everything.
 
 - **REGULAR** is the main mode: 50 hand-made match-3 levels on a level map. You swap music notes to make rows of three or more, reach the level's goals within a limited number of moves, and earn up to 3 stars. Bigger matches create special items: a speaker, an amp or a golden pick.
-- **ADVENTURE** is the endless high-score mode: a one-thumb runner on a guitar neck. You leap between the strings, collect every note, and dodge broken strings. Your best score goes onto an online leaderboard.
+- **ADVENTURE** is the endless high-score mode: a one-thumb runner on a guitar neck that never slows down. You leap between the strings, collect notes, and dodge broken strings. The further you get, the higher your score; your best score goes onto an online leaderboard.
 - **STORY:** every 5 levels unlock a new chapter (10 in total) of ROKO's story. Each chapter ends with a **Stage Show**, a short piano rhythm game played to a well-known tune.
 
 Notes are the currency. You earn them in every mode and spend them in the Shop on new orbs, new guitars and lives.
@@ -34,11 +35,12 @@ Notes are the currency. You earn them in every mode and spend them in the Shop o
 - **Teaching:** new mechanics are introduced on their first level: the pick on level 2, the speaker on level 3, the amp on level 7 and curtains on level 12. ROKO also gives a short tip the first time you make each special yourself.
 
 **ADVENTURE (endless runner)**
-- **The player:** leaps the orb left or right between the guitar strings while the neck scrolls and keeps speeding up ("SPEED UP!" every 15 s). Every landing plucks that string's note.
+- **The player:** leaps the orb left or right between the guitar strings while the neck scrolls and keeps speeding up ("SPEED UP!" every 15 s). The run never slows down: there is no timer and no slow motion, and speed gained from a streak is kept. Every landing plucks that string's note.
 - **Notes:** one note comes on every row and collecting it is required: a missed note costs a life. Early notes come on or next to your string, so you can learn the controls in the first seconds.
 - **Broken strings:** gaps in a string with curled, glowing ends. Landing in one costs a life; a "!" warns before one arrives.
 - **More strings:** the run starts with 3 strings and gains one at 0:45, 2:00 and 3:30, up to six.
-- **Score:** each note is worth 1 point times the combo multiplier (up to x5, rising every 5 notes in a row). A streak word appears every 10 notes in a row.
+- **Score:** points come from distance: the further the orb travels, the higher the score. A streak word appears every 10 notes in a row.
+- **Notes = money:** every collected note is added to your wallet, up to **500 notes a day** from ADVENTURE. After that a "DAILY NOTES FULL" banner appears and you keep running for the high score only. The result screen shows today's total (e.g. "TODAY 320 / 500").
 - **Power-ups:** the **Shield** absorbs one hit; the **Magnet** pulls in notes from other strings for 7 seconds.
 - **Lose when:** all 3 lives are gone. Your best score is saved and sent to the leaderboard.
 
@@ -57,11 +59,11 @@ Notes are the currency. You earn them in every mode and spend them in the Shop o
 | Tap a key / S D F J K (Stage Show) | Play that piano key |
 | Swipe left / right or tap a tab (Main Menu) | Change page |
 | Tap during a level finale | Speed it up |
-| Pause button (top-right) / ESC | Pause |
+| Pause button (top-right) / ESC / Android back | Pause |
 
 ## 4. UI Vision
 
-- **Feel:** warm, cozy and juicy, like a small music shop at night: wood, cream and honey colours instead of neon. Every action answers with a pop, a bounce or a musical note. Big wins get big words ("PERFECT!"), but the motion stays smooth and nothing flashes fast.
+- **Feel:** warm, cozy and juicy (on phones, buttons, switches and swaps also give a short vibration, which can be turned off in Settings), like a small music shop at night: wood, cream and honey colours instead of neon. Every action answers with a pop, a bounce or a musical note. Big wins get big words ("PERFECT!"), but the motion stays smooth and nothing flashes fast.
 - **Inspirations:**
   - *Royal Match* / *Candy Crush Saga*: the level map, goal panel, move counter and special pieces of a modern match-3; I took the clear goal-and-moves HUD and the chunky glossy buttons.
   - *Guitar Hero*: a guitar neck scrolling toward the player; I took the fretboard as the track and the strings as lanes (ADVENTURE).
@@ -101,18 +103,31 @@ Assets/
              UI_Guitar_*, UI_String_*, UI_Piano_*), UI/
   Fonts/     Lilita One, Paytone One (+ licences)
   Audio/     SFX/ (SFX_Spark, SFX_Hit, SFX_PianoNote, ...), Music/ (MUS_Guitar_Loop)
+  Prefabs/   ButtonPrimary, ButtonSecondary, ButtonInfo, ButtonDanger, PopupPanel, SwitchRow (saved by the scene builder)
   Resources/ PuzzleLevels.txt (all 50 levels as text), Strings.txt (Turkish), AudioLibrary, SkinLibrary,
              GuitarLibrary, DOTweenSettings
   Plugins/   DOTween (Demigiant)
+Video/       Doruk-Kaya-Gameplay.mp4
 ```
 
 - Scenes in build order: 0 Splash · 1 MainMenu · 2 Game · 3 Puzzle · 4 StageShow
 - Every scene is built from code (Tools > LEAPLINE > Build All Scenes), so the layout can be rebuilt at any time.
 - Levels are plain text in `PuzzleLevels.txt` (moves, colours, goals, star scores, board shape) and are checked by tests.
 - Naming: PascalCase, no spaces, no Turkish characters (e.g. `UI_Piece_Red.png`, `PuzzleGameController.cs`). Every script's file name matches its class name.
-- Import settings: UI images are Sprite (2D and UI), PNG, mipmaps off; stretching buttons and panels use 9-slice borders. Guitar necks are Default textures on a RawImage (Wrap V = Repeat) so they can scroll.
+- Import settings: UI images are Sprite (2D and UI), PNG, mipmaps off; Max Size matches the image (a 256 px icon gets 256, never 2048); stretching buttons and panels use 9-slice borders. Guitar necks are Default textures on a RawImage (Wrap V = Repeat) so they can scroll.
 
 ## 7. Screen List
+
+How the 6 required screens map to the game:
+
+| Required screen | In RIFF RUSH |
+|---|---|
+| 1 Splash | Splash (#1) |
+| 2 Main Menu (Play, Settings, Quit) | Main Menu (#2–7): PLAY on the Home and Adventure pages, the gear button opens Settings, QUIT is in the main-menu Settings window (and the Android back key quits from Home) |
+| 3 Settings | Settings (#9) |
+| 4 Game Play | Puzzle (#11) and ADVENTURE (#13) |
+| 5 Pause | Pause (#15) |
+| 6 Game Over / Win | Puzzle result: win / out of moves (#12), ADVENTURE Game Over (#14) |
 
 | # | Screen | What's on it | Goes to | Status |
 |---|---|---|---|---|
@@ -124,12 +139,12 @@ Assets/
 | 6 | Main Menu – Leaderboard | Global and friends tables, your rank | Friends | Done |
 | 7 | Main Menu – Story | 10 chapter cards (locked / open), story panel with ROKO, START SHOW | Stage Show | Done |
 | 8 | Friends | Your name#tag, add friend, requests, friend list | Main Menu | Done |
-| 9 | Settings | Music volume, sound effects volume, language, quality | Main Menu / Pause | Done |
+| 9 | Settings | Music, sound effects and vibration switches, graphics quality, language (main menu also: cloud save account, QUIT), BACK | Main Menu / Pause | Done |
 | 10 | ROKO guide | Talk box with ROKO's changing faces, tap to continue, tips during play | Any screen | Done |
-| 11 | Puzzle (REGULAR) | Moves, level label, goals, score bar with 3 stars, board, pause | Pause, Result | Done |
-| 12 | Puzzle result | "LEVEL n • title", stars, score, reward, NEXT / REPLAY / MAIN MENU (or out of moves / lives) | Puzzle, Main Menu | Done |
-| 13 | Game (ADVENTURE) | Score, timer, notes, 3 hearts, multiplier, power-up timer, pause, countdown, warnings | Pause, Game Over | Done |
-| 14 | Game Over | Score, NEW BEST, rank, time, notes earned, PLAY AGAIN, MAIN MENU | Game, Main Menu | Done |
+| 11 | Puzzle (REGULAR) | Framed top panel: moves, level label, one box per goal symbol with the count still needed, star bar with 3 stars (no score text), board, pause | Pause, Result | Done |
+| 12 | Puzzle result | "LEVEL n COMPLETE" / "OUT OF MOVES", happy or sad ROKO, score, reward, NEXT / REPLAY / MAIN MENU | Puzzle, Main Menu | Done |
+| 13 | Game (ADVENTURE) | Distance score, notes, 3 hearts, power-up timer, pause, countdown, warnings | Pause, Game Over | Done |
+| 14 | Game Over | Sad ROKO (happy on a new best), score, NEW BEST, best, today's notes "x / 500", notes earned, PLAY AGAIN, MAIN MENU | Game, Main Menu | Done |
 | 15 | Pause | Resume, Settings, Main Menu | Game / Puzzle, Settings, Main Menu | Done |
 | 16 | Stage Show | Piano with 5 keys, falling notes, PERFECT / GOOD, stars and result | Main Menu | Done |
 
@@ -154,20 +169,23 @@ Status: Planned / Wireframed / In Unity / Done
 | 13 | ADVENTURE orb | Squash and stretch on every leap, wobble at the edge, blink after a hit | Swipe / keys | DOTween.To, DOPunchScale | Done |
 | 14 | Note collect (ADVENTURE) | Particle burst, string vibrates, note plays in the scale; streak word every 10 notes | Note collected | UIBurst, DOScale | Done |
 | 15 | Hits and hearts | Guitar, strings and orb shake; a heart shakes and fades | Broken string / missed note | DOShakePosition, DOShakeScale, DOFade | Done |
-| 16 | Countdown and new string | 3-2-1-GO with beeps; slow motion and a new string drawn in | Game start / 0:45, 2:00, 3:30 | Sequence, DOTween.To (time, reveal) | Done |
+| 16 | Countdown and new string | 3-2-1-GO with beeps; a new string is drawn in (no slow motion, the run never slows down) | Game start / 0:45, 2:00, 3:30 | Sequence, DOTween.To (reveal) | Done |
 | 17 | Shield / Magnet | Shield ring pops and bursts when broken; magnet aura pulses and notes fly to the orb | Power-up | DOScale, SetLoops (Yoyo), DOTween.To | Done |
 | 18 | Shop | Previews float; buying bursts and counts the wallet down; too few notes shakes the card and flashes the price | Card tap | DOTween.To, DOPunchScale, DOPunchPosition | Done |
-| 19 | Results / Game Over | Panel pops, score and notes count up, stars land one by one, "NEW BEST!" pulses | Level / run ends | PanelAnimator, DOTween.To (int), DOScale | Done |
+| 19 | Results / Game Over | Panel pops, score and notes count up, stars land one by one, "NEW BEST!" pulses; ROKO pops in, then bounces (happy) or sways (sad) | Level / run ends | PanelAnimator, DOTween.To (int), DOScale (OutBack), DOLocalMoveY / DOLocalRotate + Yoyo | Done |
 | 20 | Stage Show | Keys light up and press down, PERFECT / GOOD pops, notes burst on hit | Key press | DOScale, DOFade | Done |
 | 21 | Sound | Every sound is synthesised in code: plucked guitar strings, piano notes and chords, combo notes that climb a pentatonic scale, a guitar music loop. Separate music and effects volumes; repeated sounds are throttled so nothing gets harsh | Every action | AudioSource pool | Done |
 
 ## 9. Playtest
 
 (Filled in class on 17 December.)
-- Tester:
-- What confused them:
-- What they liked:
+- Tester: my teachers and classmates (in-class playtest)
+- What confused them: the ADVENTURE mode, display problems in the Shop and the tutorial, and the goal panel next to the moves counter in REGULAR mode.
+- What they liked: most of all, that the game has three different modes (REGULAR match-3, ADVENTURE and the Stage Show); they found all three very fun.
 - What I changed after the test:
+  - **ADVENTURE was completely redesigned:** no timer anymore; the score comes from distance, every collected note is money (up to 500 notes a day, then you keep running for the high score), and the run never slows down.
+  - **Shop and tutorial:** fixed the display problems (icon backgrounds that were not fully removed, layout issues).
+  - **REGULAR HUD:** the goal panel next to the moves counter was rebuilt: it sits in a frame, each symbol to collect has its own box with the count still needed, and only the star bar fills up (no score text).
 
 ## 10. AI Use
 
