@@ -139,15 +139,12 @@ public class GameManager : MonoBehaviour
     [SerializeField] private Color magnetColor = new Color(0.86f, 0.40f, 0.32f);
 
     private const float ClickDelay = 0.2f;
-    // ADVENTURE cok yavas baslar; asil hizi kombo verir (arka arkaya nota aldikca hizlanir, kacirinca yavaslar).
-    private const float AdventureSpeed = 0.62f;
+    // ADVENTURE orta hizda baslar; ustune kombo hiz ekler (arka arkaya nota aldikca hizlanir).
+    private const float AdventureSpeed = 0.82f;
     private const float ComboSpeedPerNote = 16f;
     private const float ComboSpeedMax = 760f;
-    // Duz bej zemin (gitar yok), koyu teller ve siyah notalar: goz yormaz, her sey hemen secilir.
-    private static readonly Color AdventureBeige = new Color(0.937f, 0.894f, 0.812f);
+    // Duz zemin (rengi secili gitara gore, AdventureTheme), koyu teller ve siyah notalar: goz yormaz.
     private static readonly Color AdventureInk = new Color(0.18f, 0.14f, 0.12f);
-    private static readonly Color AdventureWound = new Color(0.33f, 0.25f, 0.19f);
-    private static readonly Color AdventurePlain = new Color(0.25f, 0.22f, 0.2f);
     private const int StreakStep = 10;
     private const float AdventureAccel = 0.25f;
     private float comboBoost;
@@ -235,6 +232,8 @@ public class GameManager : MonoBehaviour
         hud.FadeIn(0.4f);
 
         lanes.Build(1);
+        // ADVENTURE: hizli, aksiyonlu rock muzigi.
+        AudioManager.SetAdventureMusic(level == null && !Piano);
         if (Piano) pianoFinale.DressStage(neck, lanes);
         if (level == null) DressAdventure();
         player.SetLane(0);
@@ -283,6 +282,7 @@ public class GameManager : MonoBehaviour
     private void Update()
     {
         Tick();
+        hud.SetShield(player.HasShield);
         // Pause ve Game Over'da da: kopuk tellerin boslugu teller uzerinde gorunmeye devam etsin.
         PushGaps();
     }
@@ -355,7 +355,7 @@ public class GameManager : MonoBehaviour
     {
         if (magnetLeft <= 0f) return;
         magnetLeft -= dt;
-        hud.SetMagnet(Mathf.Max(0f, magnetLeft / magnetDuration));
+        hud.SetMagnet(Mathf.Max(0f, magnetLeft / magnetDuration), Mathf.Max(0f, magnetLeft));
         if (magnetLeft <= 0f) player.SetMagnet(false);
     }
 
@@ -884,15 +884,18 @@ public class GameManager : MonoBehaviour
     private void DressAdventure()
     {
         if (neck != null) neck.gameObject.SetActive(false);
+        // Duzen hep ayni (duz zemin, koyu teller); renkler secili gitara uyar.
+        GuitarDesign guitar = GuitarLibrary.Selected;
+        AdventureTheme theme = AdventureTheme.For(guitar != null ? guitar.name : null);
         GameObject background = GameObject.Find("BackgroundImage");
         if (background != null && background.TryGetComponent(out Image backgroundImage))
         {
             backgroundImage.sprite = null;
-            backgroundImage.color = AdventureBeige;
+            backgroundImage.color = theme.Background;
         }
         Transform shade = world != null ? world.Find("TopShade") : null;
-        if (shade != null && shade.TryGetComponent(out Image shadeImage)) shadeImage.color = new Color(0.45f, 0.3f, 0.2f, 0.3f);
-        lanes.SetStringColors(AdventureWound, AdventurePlain);
+        if (shade != null && shade.TryGetComponent(out Image shadeImage)) shadeImage.color = theme.Shade;
+        lanes.SetStringColors(theme.Wound, theme.Plain);
         BuildSideGlows();
     }
 
@@ -1186,7 +1189,7 @@ public class GameManager : MonoBehaviour
         {
             magnetLeft = magnetDuration;
             player.SetMagnet(true);
-            hud.SetMagnet(1f);
+            hud.SetMagnet(1f, magnetDuration);
         }
         Destroy(item.Rect.gameObject);
 

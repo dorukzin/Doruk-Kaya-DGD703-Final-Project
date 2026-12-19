@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: AudioLibrary
   m_EditorClassIdentifier: Assembly-CSharp::AudioLibrary
   music: {fileID: 8300000, guid: 0c7c8a11f82987d418a298be0bf994a6, type: 3}
+  adventureMusic: {fileID: 8300000, guid: 22913d43078c3e64e88c3d123b2e4af2, type: 3}
   effects:
   - {fileID: 8300000, guid: bd57b10f50b5d7743bd8ca53e51b5039, type: 3}
   - {fileID: 8300000, guid: aa2fce7c92d2c504e96d96a47b560136, type: 3}

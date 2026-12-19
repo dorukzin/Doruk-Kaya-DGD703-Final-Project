@@ -1,3 +1,4 @@
+using DG.Tweening;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -10,9 +11,12 @@ public class PieceView : MonoBehaviour
     public RectTransform Rect => (RectTransform)transform;
     public Piece Piece { get; private set; }
 
+    private Tween idle;
+
     public void Set(Piece piece, PuzzleArt art)
     {
         Piece = piece;
+        Idle(piece.Special == Special.Smoke);
         if (piece.IsSpecial)
         {
             body.sprite = art.SpecialSprite(piece.Special);
@@ -25,5 +29,22 @@ public class PieceView : MonoBehaviour
         Sprite mark = art.SpecialSprite(piece.Special);
         overlay.enabled = mark != null;
         overlay.sprite = mark;
+    }
+
+    // Juice: sis bombasi tahtada hafifce sisip sallanir (fitili yanan bir bomba gibi).
+    private void Idle(bool on)
+    {
+        idle?.Kill();
+        RectTransform t = body.rectTransform;
+        t.localScale = Vector3.one;
+        t.localRotation = Quaternion.identity;
+        if (!on) return;
+        idle = DOTween.Sequence()
+            .Append(t.DOScale(1.09f, 0.45f).SetEase(Ease.InOutSine))
+            .Join(t.DOLocalRotate(new Vector3(0f, 0f, 6f), 0.45f).SetEase(Ease.InOutSine))
+            .Append(t.DOScale(1f, 0.45f).SetEase(Ease.InOutSine))
+            .Join(t.DOLocalRotate(new Vector3(0f, 0f, -6f), 0.45f).SetEase(Ease.InOutSine))
+            .SetLoops(-1)
+            .SetLink(gameObject);
     }
 }

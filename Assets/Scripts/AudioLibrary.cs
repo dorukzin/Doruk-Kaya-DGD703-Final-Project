@@ -27,6 +27,8 @@ public enum Sfx
 public class AudioLibrary : ScriptableObject
 {
     public AudioClip music;
+    [Tooltip("ADVENTURE kosusunda calan hizli rock.")]
+    public AudioClip adventureMusic;
     [Tooltip("Sfx enum sirasiyla ayni sirada olmali.")]
     public AudioClip[] effects;
 

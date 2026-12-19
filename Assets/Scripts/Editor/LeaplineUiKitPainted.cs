@@ -10,6 +10,9 @@ public static partial class LeaplineUiKit
     public static Sprite PowerShield, PowerMagnet;
     public static Sprite IconStory, BgMusicShop, BgConcertHall, BgMenu, MascotCute, MascotHappy, MascotSad, MascotVictory, SplashMain, SplashBlur, SplashBarFill;
     public static Sprite[] NoteBuddy = new Sprite[4]; // el sallar, gosterir, sevinir, kosar
+    // Oyuncunun penalari (magazada satilir): mercan, nane, buz, kaplumbaga kabugu, simsek, inci.
+    public static readonly string[] PlayerPickNames = { "Coral", "Mint", "Frost", "Tortoise", "Volt", "Pearl" };
+    public static Sprite[] PlayerPicks = new Sprite[6];
 
     private static void ApplyPaintedArt()
     {
@@ -37,6 +40,8 @@ public static partial class LeaplineUiKit
         IconPause = Painted("UI_Icon_Pause", IconPause);
         IconHeart = Painted("UI_Icon_Heart", IconHeart);
         IconGem = Painted("UI_Icon_NoteCoin", IconGem);
+
+        for (int i = 0; i < PlayerPickNames.Length; i++) PlayerPicks[i] = Painted("UI_Pick_" + PlayerPickNames[i], PickRed);
 
         string[] buddy = { "UI_Note_Wave", "UI_Note_Point", "UI_Note_Cheer", "UI_Note_Run" };
         for (int i = 0; i < buddy.Length; i++) NoteBuddy[i] = Painted(buddy[i], null);

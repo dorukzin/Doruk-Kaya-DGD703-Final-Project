@@ -339,6 +339,7 @@ public class PuzzleGameController : MonoBehaviour
     private IEnumerator Finale()
     {
         state = State.Finale;
+        skipFinale = false;
         view.InputEnabled = false;
         CreateFinaleCounter();
         ShowBanner("FINAL CHORD!");
@@ -364,6 +365,7 @@ public class PuzzleGameController : MonoBehaviour
             view.ShowConverted(p);
             progress.UseMove();
             hud.SetMoves(progress.MovesLeft, true);
+            if (skipFinale) continue;
             // Yumusak, muzikal: pentatonik perdeler, sakin aralik.
             AudioManager.Play(Sfx.Spark, FinalePitch[i % FinalePitch.Length], 0.4f);
             yield return new WaitForSeconds(0.22f);
@@ -375,9 +377,20 @@ public class PuzzleGameController : MonoBehaviour
             if (!next.HasValue) break;
             SwapResult r = board.Detonate(next.Value);
             if (!r.Valid) break;
+            if (skipFinale)
+            {
+                // Atlandi: patlamalar animasyonsuz hesaplanir, notalar yine sayilir.
+                foreach (ResolveStep step in r.Steps) OnStep(step);
+                continue;
+            }
             bool done = false;
             view.PlaySteps(r.Steps, OnStep, () => done = true);
             while (!done) yield return null;
+        }
+        if (skipFinale)
+        {
+            Time.timeScale = 1f;
+            view.SyncAll();
         }
         Win();
     }
@@ -405,7 +418,7 @@ public class PuzzleGameController : MonoBehaviour
     private void UpdateFinaleCounter()
     {
         if (finaleCounter == null) return;
-        string hint = Time.timeScale > 1.01f ? "" : "\n<size=60%>" + Loc.T("TAP TO SKIP") + "</size>";
+        string hint = skipFinale ? "" : "\n<size=60%>" + Loc.T("TAP TO SKIP") + "</size>";
         finaleCounter.text = Loc.F("NOTES {0}", "+" + progress.FinaleNotes) + hint;
     }
 
@@ -419,15 +432,50 @@ public class PuzzleGameController : MonoBehaviour
         t.DOPunchScale(Vector3.one * 0.15f, 0.2f, 6, 0.6f).SetLink(finaleCounter.gameObject);
     }
 
+    // Bitis gosterisinde ekrana dokununca: perde iner, kalan patlamalar aninda hesaplanir, sonuc ekrani gelir.
+    private bool skipFinale;
+    private Image skipCurtain;
+
     private void Update()
     {
-        if (state != State.Finale || Time.timeScale <= 0f || Time.timeScale > 1.01f) return;
+        if (state != State.Finale || skipFinale || Time.timeScale <= 0f) return;
         var pointer = UnityEngine.InputSystem.Pointer.current;
-        if (pointer != null && pointer.press.wasPressedThisFrame)
+        if (pointer != null && pointer.press.wasPressedThisFrame) SkipFinale();
+    }
+
+    private void SkipFinale()
+    {
+        skipFinale = true;
+        // Su an oynayan zincir hizla biter; sonrakiler hic oynatilmaz.
+        Time.timeScale = FinaleFastSpeed * 6f;
+        UpdateFinaleCounter();
+        AudioManager.Play(Sfx.Go, 1.2f, 0.6f);
+        if (bannerText == null) return;
+        if (skipCurtain == null)
         {
-            Time.timeScale = FinaleFastSpeed;
-            UpdateFinaleCounter();
+            var go = new GameObject("FinaleSkipCurtain", typeof(RectTransform), typeof(Image));
+            var rect = (RectTransform)go.transform;
+            rect.SetParent(bannerText.transform.parent, false);
+            rect.SetSiblingIndex(bannerText.transform.GetSiblingIndex());
+            rect.anchorMin = new Vector2(-1f, -1f);
+            rect.anchorMax = new Vector2(2f, 2f);
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            skipCurtain = go.GetComponent<Image>();
+            skipCurtain.raycastTarget = false;
         }
+        skipCurtain.color = new Color(0.16f, 0.08f, 0.05f, 0f);
+        skipCurtain.gameObject.SetActive(true);
+        skipCurtain.DOKill();
+        skipCurtain.DOFade(0.55f, 0.25f).SetUpdate(true).SetLink(skipCurtain.gameObject);
+    }
+
+    // Sonuc paneli acilirken perde yavasca kalkar (panel kendi karartmasini getirir).
+    private void LiftSkipCurtain()
+    {
+        if (skipCurtain == null || !skipCurtain.gameObject.activeSelf) return;
+        skipCurtain.DOKill();
+        skipCurtain.DOFade(0f, 0.4f).SetUpdate(true).SetLink(skipCurtain.gameObject)
+            .OnComplete(() => skipCurtain.gameObject.SetActive(false));
     }
 
     private GridPos? FindSpecial()
@@ -446,6 +494,7 @@ public class PuzzleGameController : MonoBehaviour
         state = State.Over;
         Time.timeScale = 1f;
         if (finaleCounter != null) finaleCounter.gameObject.SetActive(false);
+        LiftSkipCurtain();
         int stars = progress.Stars;
         bool firstClear = PlayerData.CompleteLevel(level.Number, stars);
         int reward = firstClear ? level.Reward : PuzzleLevel.ReplayReward;

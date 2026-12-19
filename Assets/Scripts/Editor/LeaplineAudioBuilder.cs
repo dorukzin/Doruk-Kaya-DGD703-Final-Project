@@ -15,6 +15,7 @@ public static class LeaplineAudioBuilder
     private const string MusicFolder = "Assets/Audio/Music";
     private const string MusicPath = MusicFolder + "/MUS_Guitar_Loop.wav";
     private const string OldMusicPath = MusicFolder + "/MUS_Neon_Loop.wav";
+    private const string ActionMusicPath = MusicFolder + "/MUS_Adventure_Rock.wav";
     private const string LibraryPath = "Assets/Resources/AudioLibrary.asset";
 
     // Nota frekanslari (Hz)
@@ -38,11 +39,13 @@ public static class LeaplineAudioBuilder
             WriteWav(paths[i], MakeEffect((Sfx)i));
         }
         WriteWav(MusicPath, MakeMusic());
+        WriteWav(ActionMusicPath, MakeActionMusic());
         if (File.Exists(OldMusicPath)) AssetDatabase.DeleteAsset(OldMusicPath);
         AssetDatabase.Refresh();
 
         foreach (string path in paths) ConfigureClip(path, AudioClipLoadType.DecompressOnLoad);
         ConfigureClip(MusicPath, AudioClipLoadType.CompressedInMemory);
+        ConfigureClip(ActionMusicPath, AudioClipLoadType.CompressedInMemory);
 
         var library = AssetDatabase.LoadAssetAtPath<AudioLibrary>(LibraryPath);
         if (library == null)
@@ -51,6 +54,7 @@ public static class LeaplineAudioBuilder
             AssetDatabase.CreateAsset(library, LibraryPath);
         }
         library.music = AssetDatabase.LoadAssetAtPath<AudioClip>(MusicPath);
+        library.adventureMusic = AssetDatabase.LoadAssetAtPath<AudioClip>(ActionMusicPath);
         library.effects = new AudioClip[paths.Length];
         for (int i = 0; i < paths.Length; i++)
             library.effects[i] = AssetDatabase.LoadAssetAtPath<AudioClip>(paths[i]);
@@ -506,6 +510,89 @@ public static class LeaplineAudioBuilder
         foreach (float sample in loop) peak = Mathf.Max(peak, Mathf.Abs(sample));
         if (peak > 0f)
             for (int i = 0; i < loop.Length; i++) loop[i] = loop[i] / peak * 0.8f;
+        return loop;
+    }
+
+    // ADVENTURE muzigi: 150 BPM hizli rock, 16 olcu: Am - F - C - G - Am - F - G - E.
+    // Distorsiyonlu "palm mute" power chord'lar sekizlik sekizlik vurur, bas kokte gider,
+    // davul (kick, trampet, hi-hat) itici bir ritim tutar; ikinci yarida ustte distorsiyonlu bir solo riff girer.
+    // Ayni La minor tonunda: tel notalari ve kivilcim sesleri muzigin ustune oturur.
+    private static float[] MakeActionMusic()
+    {
+        const float bpm = 150f;
+        const int bars = 16;
+        float eighth = 60f / bpm / 2f;
+        float length = bars * 8 * eighth;
+        int total = Mathf.CeilToInt((length + 2f) * Rate);
+        var guitar = new float[total];
+        var rest = new float[total];
+
+        float[] roots = { A2, F2, C3, G2, A2, F2, G2, E2 };
+        float[][] lead =
+        {
+            new[] { E5, D5, C5, A4 }, new[] { C5, A4, C5, D5 }, new[] { E5, G5, E5, D5 }, new[] { D5, B4, D5, G5 },
+            new[] { E5, D5, C5, E5 }, new[] { A5, G5, E5, C5 }, new[] { D5, G5, B4, D5 }, new[] { B4, Gs4, B4, E5 }
+        };
+        // Sekizlik basina: true = acik vurus (cinlar), false = susturulmus "chug".
+        bool[] open = { true, false, false, true, false, false, true, false };
+
+        for (int bar = 0; bar < bars; bar++)
+        {
+            float root = roots[bar % roots.Length];
+            for (int k = 0; k < 8; k++)
+            {
+                float t = (bar * 8 + k) * eighth;
+                int seed = 5000 + bar * 50 + k * 5;
+                float sustain = open[k] ? 0.45f : 0.1f;
+                float vol = open[k] ? 0.5f : 0.38f;
+                // Power chord: kok + besli + oktav
+                Pluck(guitar, t, root, vol, sustain, 0.7f, 0.12f, seed);
+                Pluck(guitar, t + 0.003f, root * 1.4983f, vol * 0.8f, sustain, 0.7f, 0.12f, seed + 1);
+                Pluck(guitar, t + 0.006f, root * 2f, vol * 0.6f, sustain, 0.7f, 0.12f, seed + 2);
+
+                // Bas gitar: kokun bir oktav alti, her sekizlik.
+                Pluck(rest, t, root * 0.5f, 0.5f, 0.22f, 0.35f, 0.2f, seed + 3);
+
+                // Davul: kick 1, 2'nin "ve"si, 3; trampet 2 ve 4; hi-hat her sekizlik.
+                if (k == 0 || k == 3 || k == 4) Thump(rest, t, 150f, 48f, 0.12f, 0.95f);
+                if (k == 2 || k == 6)
+                {
+                    NoiseBurst(rest, t, 0.12f, 0.55f, 22f, 0.25f, seed + 4);
+                    Thump(rest, t, 240f, 180f, 0.06f, 0.35f);
+                }
+                Shaker(rest, t, k % 2 == 0 ? 0.09f : 0.06f, seed + 6);
+                // Son olcude trampet dolgusu
+                if (bar % 8 == 7 && k >= 4)
+                    NoiseBurst(rest, t + eighth * 0.5f, 0.08f, 0.35f, 28f, 0.25f, seed + 7);
+
+                // Ikinci yarida solo riff (dortlukler).
+                if (bar >= 8 && k % 2 == 0)
+                    Pluck(guitar, t, lead[bar % lead.Length][k / 2], 0.42f, 0.32f, 0.85f, 0.15f, seed + 8);
+            }
+            // Her 8 olcunun basinda zil.
+            if (bar % 8 == 0) NoiseBurst(rest, bar * 8 * eighth, 0.9f, 0.3f, 3.5f, 0.05f, 9000 + bar);
+        }
+
+        // Distorsiyon + kabin filtresi (alcak geciren): telleri "elektrik gitar" yapar.
+        float cab = 0f;
+        for (int i = 0; i < guitar.Length; i++)
+        {
+            float driven = (float)System.Math.Tanh(guitar[i] * 5f);
+            cab += (driven - cab) * 0.32f;
+            guitar[i] = cab * 0.55f;
+        }
+
+        var mix = new float[total];
+        for (int i = 0; i < total; i++) mix[i] = guitar[i] + rest[i];
+        mix = Reverb(mix, 0.1f, 0.7f, 0.4f);
+
+        int loopLength = Mathf.RoundToInt(length * Rate);
+        var loop = new float[loopLength];
+        for (int i = 0; i < mix.Length; i++) loop[i % loopLength] += mix[i];
+        float peak = 0f;
+        foreach (float sample in loop) peak = Mathf.Max(peak, Mathf.Abs(sample));
+        if (peak > 0f)
+            for (int i = 0; i < loop.Length; i++) loop[i] = loop[i] / peak * 0.85f;
         return loop;
     }
 

@@ -276,10 +276,9 @@ public static partial class LeaplineSceneBuilder
         var resultInfo = CreateText("ResultInfoText", "", resultWindow, 40f, FontStyles.Normal, Kit.Muted);
         AutoSize(resultInfo, 24f);
         SetRect(resultInfo.rectTransform, TopCenter, TopCenter, TopCenter, new Vector2(0f, -116f), new Vector2(840f, 56f));
-        var resultMascot = CreateResultMascot(resultWindow, -168f, 360f);
-        var resultScore = CreateText("ResultScoreText", "0", resultWindow, 92f, FontStyles.Normal, Kit.Gold);
+        var resultScore = CreateText("ResultScoreText", "0", resultWindow, 96f, FontStyles.Normal, Kit.Gold);
         resultScore.fontSharedMaterial = Kit.FontOutline;
-        SetRect(resultScore.rectTransform, TopCenter, TopCenter, TopCenter, new Vector2(0f, -530f), new Vector2(760f, 104f));
+        var resultMascot = CreateResultMascot(resultWindow, -162f, 466f, resultScore);
 
         var rewardRow = CreateRect("ResultRewardRow", resultWindow);
         SetRect(rewardRow, TopCenter, TopCenter, TopCenter, new Vector2(0f, -644f), new Vector2(860f, 74f));

@@ -322,18 +322,18 @@ public static partial class LeaplineSceneBuilder
         SetRect(bossFace.rectTransform, Center, Center, Center, new Vector2(0f, 26f), new Vector2(200f, 100f));
         boss.gameObject.SetActive(false);
 
-        // Oyuncu topu: alt-orta (basparmak bolgesinin ustu). Rengi ve sekli magazada secilen topa gore.
+        // Oyuncunun penasi: alt-orta (basparmak bolgesinin ustu). Gorseli magazada secilen penaya gore.
         var player = CreateRect("PlayerOrb", world);
-        SetRect(player, BottomCenter, BottomCenter, Center, new Vector2(0f, PlayerY), new Vector2(76f, 76f));
+        SetRect(player, BottomCenter, BottomCenter, Center, new Vector2(0f, PlayerY), new Vector2(112f, 112f));
         // Bulundugun tel: topun ustunden yukari dogru saydamlasan sicak bir isik seridi (top hangi telde, hemen anlasilsin).
         var laneBeam = CreateRect("LaneBeam", player);
         SetRect(laneBeam, Center, Center, TopCenter, new Vector2(0f, -20f), new Vector2(64f, 1500f));
         laneBeam.localScale = new Vector3(1f, -1f, 1f); // ters cevrili golge: topun yaninda dolu, yukari dogru solar
         AddImage(laneBeam, LeaplineGuitarArt.ShadeSprite, new Color(1f, 0.55f, 0.3f, 0.28f));
-        // Koyu dis halka: top acik sapta da kaybolmaz.
-        var orbOutline = CreateRect("OrbOutline", player);
-        SetRect(orbOutline, Center, Center, Center, Vector2.zero, new Vector2(96f, 96f));
-        AddImage(orbOutline, circleSprite, Hex("#3A2418"));
+        // Penanin altinda yumusak koyu golge: acik sapta da kaybolmaz.
+        var orbOutline = CreateRect("PickShadow", player);
+        SetRect(orbOutline, Center, Center, Center, new Vector2(0f, -10f), new Vector2(150f, 150f));
+        AddImage(orbOutline, glowSprite, new Color(0.2f, 0.1f, 0.06f, 0.55f));
         var magnetAura = CreateRect("MagnetAura", player);
         SetRect(magnetAura, Center, Center, Center, Vector2.zero, new Vector2(420f, 420f));
         var magnetAuraImage = AddImage(magnetAura, glowSprite, new Color(Violet.r, Violet.g, Violet.b, 0.35f));
@@ -342,7 +342,7 @@ public static partial class LeaplineSceneBuilder
         var playerGlowImage = AddImage(playerGlow, glowSprite, new Color(Mint.r, Mint.g, Mint.b, 0.4f));
         playerGlow.gameObject.AddComponent<TitleBreathe>();
         var shieldRing = CreateRect("ShieldRing", player);
-        SetRect(shieldRing, Center, Center, Center, Vector2.zero, new Vector2(136f, 136f));
+        SetRect(shieldRing, Center, Center, Center, Vector2.zero, new Vector2(176f, 176f));
         var shieldRingImage = AddImage(shieldRing, ringSprite, Mint);
         var playerCore = CreateRect("PlayerCore", player);
         Stretch(playerCore, 0f);
@@ -400,14 +400,16 @@ public static partial class LeaplineSceneBuilder
         comboText.alignment = TextAlignmentOptions.MidlineLeft;
         SetRect(comboText.rectTransform, TopLeft, TopLeft, new Vector2(0f, 0.5f), new Vector2(300f, -208f), new Vector2(200f, 84f));
 
-        var magnetBarRoot = CreateRect("MagnetBar", hudRoot);
-        SetRect(magnetBarRoot, TopLeft, TopLeft, TopLeft, new Vector2(48f, -254f), new Vector2(212f, 32f));
-        AddSliced(magnetBarRoot, Kit.Inset, Color.white, 4f);
-        var magnetFill = CreateRect("MagnetBarFill", magnetBarRoot);
-        Stretch(magnetFill, 7f);
-        var magnetFillImage = AddImage(magnetFill, barFillSprite, Violet);
-        magnetFillImage.type = Image.Type.Filled;
-        magnetFillImage.fillMethod = Image.FillMethod.Horizontal;
+        // Sag ustte, duraklat butonunun altinda: aktif guclendirmelerin kutulari (yan yana, saga yasli).
+        var powerRow = CreateRect("PowerBadges", hudRoot);
+        SetRect(powerRow, TopRight, TopRight, TopRight, new Vector2(-34f, -172f), new Vector2(340f, 190f));
+        var powerLayout = powerRow.gameObject.AddComponent<HorizontalLayoutGroup>();
+        powerLayout.childAlignment = TextAnchor.UpperRight;
+        powerLayout.spacing = 14f;
+        powerLayout.childControlWidth = powerLayout.childControlHeight = false;
+        powerLayout.childForceExpandWidth = powerLayout.childForceExpandHeight = false;
+        var shieldBadge = CreatePowerBadge(powerRow, "ShieldBadge", Kit.PowerShield, Mint, "SHIELD");
+        var magnetBadge = CreatePowerBadge(powerRow, "MagnetBadge", Kit.PowerMagnet, Violet, "7s");
 
         var pauseButton = CreateIconButton("PauseButton", hudRoot, Kit.ButtonDark, Kit.IconPause, 112f, 74f);
         SetRect((RectTransform)pauseButton.transform, TopRight, TopRight, TopRight, new Vector2(-40f, -44f), new Vector2(112f, 112f));
@@ -448,7 +450,9 @@ public static partial class LeaplineSceneBuilder
         hudSo.FindProperty("sparkCounterBackground").objectReferenceValue = null; // hap koyu; renk flasi yerine punch yeter
         hudSo.FindProperty("timerText").objectReferenceValue = timer;
         hudSo.FindProperty("comboText").objectReferenceValue = comboText;
-        hudSo.FindProperty("magnetBar").objectReferenceValue = magnetFillImage;
+        hudSo.FindProperty("magnetBar").objectReferenceValue = null;
+        hudSo.FindProperty("magnetBadge").objectReferenceValue = magnetBadge;
+        hudSo.FindProperty("shieldBadge").objectReferenceValue = shieldBadge;
         SetObjects(hudSo.FindProperty("hearts"), hearts);
         hudSo.FindProperty("goalRoot").objectReferenceValue = goalRoot;
         hudSo.FindProperty("goalTitle").objectReferenceValue = goalTitle;
@@ -516,10 +520,9 @@ public static partial class LeaplineSceneBuilder
         var resultInfo = CreateText("ResultInfoText", "", resultWindow, 34f, FontStyles.Normal, Kit.Muted);
         AutoSize(resultInfo, 22f);
         SetRect(resultInfo.rectTransform, TopCenter, TopCenter, TopCenter, new Vector2(0f, -114f), new Vector2(840f, 52f));
-        var resultMascot = CreateResultMascot(resultWindow, -166f, 330f);
         var resultScore = CreateText("ResultScoreText", "0", resultWindow, 104f, FontStyles.Normal, Kit.Gold);
         resultScore.fontSharedMaterial = Kit.FontOutline;
-        SetRect(resultScore.rectTransform, TopCenter, TopCenter, TopCenter, new Vector2(0f, -494f), new Vector2(760f, 122f));
+        var resultMascot = CreateResultMascot(resultWindow, -162f, 446f, resultScore);
         var resultNewBest = CreateText("ResultNewBestText", "NEW BEST!", resultWindow, 58f, FontStyles.Normal, Kit.Hex("#A2EC5E"));
         resultNewBest.fontSharedMaterial = Kit.FontOutline;
         SetRect(resultNewBest.rectTransform, TopCenter, TopCenter, Center, new Vector2(0f, -656f), new Vector2(760f, 80f));
@@ -634,18 +637,38 @@ public static partial class LeaplineSceneBuilder
         EditorSceneManager.SaveScene(scene, GamePath);
     }
 
-    // Sonuc kartinin ortasindaki ROKO: arkada yumusak isik, mutlu / uzgun yuz oyunda secilir.
-    private static ResultMascot CreateResultMascot(RectTransform window, float top, float size)
+    // Sonuc kartindaki ROKO: koyu cerceveli bir "portre kutusu"nun sol tarafinda durur, govdesi
+    // kutunun alt kenarina oturur (kesik gorunmez, cerceve icinde bilerek kesilmis olur).
+    // Kutunun altinda yumusak golge, sag tarafinda SKOR yazisi ve buyuk skor sayisi.
+    private static ResultMascot CreateResultMascot(RectTransform window, float top, float height, TextMeshProUGUI score)
     {
-        var glow = CreateRect("ResultMascotGlow", window);
-        SetRect(glow, TopCenter, TopCenter, Center, new Vector2(0f, top - size * 0.5f), new Vector2(size * 1.5f, size * 1.5f));
+        var shadow = CreateRect("ResultHeroShadow", window);
+        SetRect(shadow, new Vector2(0f, 1f), new Vector2(1f, 1f), TopCenter, new Vector2(0f, top - 18f), new Vector2(-20f, height + 20f));
+        AddImage(shadow, glowSprite, new Color(0.12f, 0.06f, 0.03f, 0.55f)).raycastTarget = false;
+
+        var box = CreateRect("ResultHeroBox", window);
+        SetRect(box, new Vector2(0f, 1f), new Vector2(1f, 1f), TopCenter, new Vector2(0f, top), new Vector2(-80f, height));
+        AddSliced(box, Kit.Inset, Color.white, 1.4f);
+        box.gameObject.AddComponent<RectMask2D>();
+
+        float size = height - 24f;
+        var glow = CreateRect("ResultMascotGlow", box);
+        SetRect(glow, new Vector2(0f, 0f), new Vector2(0f, 0f), Center, new Vector2(size * 0.55f, size * 0.5f), new Vector2(size * 1.3f, size * 1.3f));
         var glowImage = AddImage(glow, glowSprite, new Color(1f, 0.82f, 0.35f, 0.5f));
         glowImage.raycastTarget = false;
-        var face = CreateRect("ResultMascot", window);
-        SetRect(face, TopCenter, TopCenter, Center, new Vector2(0f, top - size * 0.5f), new Vector2(size, size));
+        var face = CreateRect("ResultMascot", box);
+        SetRect(face, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0.5f, 0f), new Vector2(size * 0.55f, 0f), new Vector2(size, size));
         var image = AddImage(face, Kit.MascotHappy, Color.white);
         image.preserveAspect = true;
         image.raycastTarget = false;
+
+        // Sag yarida skor: ustte kucuk "SCORE", altinda buyuk sayi.
+        var caption = CreateText("ResultScoreCaption", "SCORE", box, 40f, FontStyles.Normal, Kit.Muted);
+        SetRect(caption.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(1f, 0.5f), Center, new Vector2(-20f, 62f), new Vector2(-20f, 56f));
+        score.rectTransform.SetParent(box, false);
+        SetRect(score.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(1f, 0.5f), Center, new Vector2(-20f, -14f), new Vector2(-20f, 120f));
+        AutoSize(score, 48f);
+
         var mascot = face.gameObject.AddComponent<ResultMascot>();
         var so = new SerializedObject(mascot);
         so.FindProperty("happy").objectReferenceValue = Kit.MascotHappy;
@@ -1238,7 +1261,7 @@ public static partial class LeaplineSceneBuilder
     private static RectTransform CreateMenuOrb(Transform canvas, float yFromTop, out Button button)
     {
         var orb = CreateRect("Orb", canvas);
-        SetRect(orb, TopCenter, TopCenter, Center, new Vector2(0f, yFromTop), new Vector2(76f, 76f));
+        SetRect(orb, TopCenter, TopCenter, Center, new Vector2(0f, yFromTop), new Vector2(104f, 104f));
         var glow = CreateRect("OrbGlow", orb);
         SetRect(glow, Center, Center, Center, Vector2.zero, new Vector2(300f, 300f));
         var glowImage = AddImage(glow, glowSprite, new Color(Mint.r, Mint.g, Mint.b, 0.4f));
@@ -1254,6 +1277,42 @@ public static partial class LeaplineSceneBuilder
         button = hit.gameObject.AddComponent<Button>();
         button.transition = Selectable.Transition.None;
         return orb;
+    }
+
+    // Guclendirme kutusu: koyu cerceve, sure halkasi (dolan), ortada ikon, altta yazi.
+    private static PowerBadge CreatePowerBadge(Transform parent, string name, Sprite iconSprite, Color fallback, string text)
+    {
+        var root = CreateRect(name, parent);
+        root.sizeDelta = new Vector2(156f, 188f);
+        AddSliced(root, Kit.Inset, Color.white, 1.4f);
+        var track = CreateRect("RingTrack", root);
+        SetRect(track, TopCenter, TopCenter, Center, new Vector2(0f, -74f), new Vector2(128f, 128f));
+        AddImage(track, ringSprite, new Color(0f, 0f, 0f, 0.4f));
+        var ringRect = CreateRect("Ring", root);
+        SetRect(ringRect, TopCenter, TopCenter, Center, new Vector2(0f, -74f), new Vector2(128f, 128f));
+        var ring = AddImage(ringRect, ringSprite, Kit.Gold);
+        ring.type = Image.Type.Filled;
+        ring.fillMethod = Image.FillMethod.Radial360;
+        ring.fillOrigin = (int)Image.Origin360.Top;
+        ring.fillClockwise = false;
+        ring.fillAmount = 1f;
+        var icon = CreateRect("Icon", root);
+        SetRect(icon, TopCenter, TopCenter, Center, new Vector2(0f, -74f), new Vector2(92f, 92f));
+        AddImage(icon, iconSprite != null ? iconSprite : circleSprite, iconSprite != null ? Color.white : fallback);
+        var label = CreateText("Label", text, root, 34f, FontStyles.Normal, Kit.Cream);
+        label.fontSharedMaterial = Kit.FontOutline;
+        SetRect(label.rectTransform, BottomCenter, BottomCenter, BottomCenter, new Vector2(0f, 8f), new Vector2(150f, 44f));
+
+        var badge = root.gameObject.AddComponent<PowerBadge>();
+        var so = new SerializedObject(badge);
+        so.FindProperty("ring").objectReferenceValue = ring;
+        so.FindProperty("icon").objectReferenceValue = icon;
+        so.FindProperty("label").objectReferenceValue = label;
+        so.FindProperty("ringColor").colorValue = Kit.Gold;
+        so.FindProperty("lowColor").colorValue = Kit.Hex("#FF6E7A");
+        so.ApplyModifiedPropertiesWithoutUndo();
+        root.gameObject.SetActive(false);
+        return badge;
     }
 
     private static SkinView AddSkinView(GameObject go, Image core, Image glow, float glowAlpha, int skinIndex)
@@ -1315,7 +1374,7 @@ public static partial class LeaplineSceneBuilder
     {
         var card = CreateShopCard(page, $"OrbCard{index + 1}", position, out button, out RectTransform body);
         var preview = CreateRect("Preview", body);
-        SetRect(preview, TopCenter, TopCenter, Center, new Vector2(0f, -92f), new Vector2(84f, 84f));
+        SetRect(preview, TopCenter, TopCenter, Center, new Vector2(0f, -92f), new Vector2(124f, 124f));
         var glow = CreateRect("PreviewGlow", preview);
         SetRect(glow, Center, Center, Center, Vector2.zero, new Vector2(230f, 230f));
         var glowImage = AddImage(glow, glowSprite, new Color(Mint.r, Mint.g, Mint.b, 0.35f));
@@ -1489,7 +1548,7 @@ public static partial class LeaplineSceneBuilder
 
     // ------------------------------------------------------------ MAGAZA (SKIN LIBRARY)
 
-    // Magazadaki 6 top. Pembe (tehlike) ve sari (kivilcim) renkleri bilerek kullanilmadi, top hep okunur kalsin.
+    // Magazadaki 6 pena (boyali gorseller, Assets/Art/Painted/UI_Pick_*). Renk alani arkadaki isigin rengidir.
     private static void BuildSkinLibrary()
     {
         Directory.CreateDirectory("Assets/Resources");
@@ -1502,12 +1561,12 @@ public static partial class LeaplineSceneBuilder
 
         library.skins = new[]
         {
-            new SkinData { name = "NEON", price = 0, sprite = circleSprite, color = Hex("#E8573C") }, // bej sapta hemen gorunen mercan
-            new SkinData { name = "SKY", price = 40, sprite = circleSprite, color = Hex("#58F6E1") },
-            new SkinData { name = "FROST", price = 80, sprite = squareSprite, color = Hex("#BFF6FF"), spin = 40f },
-            new SkinData { name = "EMBER", price = 150, sprite = diamondSprite, color = Hex("#FF8A3D") },
-            new SkinData { name = "NOVA", price = 250, sprite = hexSprite, color = Violet, spin = 45f },
-            new SkinData { name = "PRISM", price = 400, sprite = starSprite, color = Color.white, spin = 80f, rainbow = true },
+            new SkinData { name = "CORAL", price = 0, sprite = Kit.PlayerPicks[0], color = Hex("#E8573C"), fullColor = true }, // bej sapta hemen gorunen mercan
+            new SkinData { name = "MINT", price = 40, sprite = Kit.PlayerPicks[1], color = Hex("#58F6E1"), fullColor = true },
+            new SkinData { name = "FROST", price = 80, sprite = Kit.PlayerPicks[2], color = Hex("#BFF6FF"), fullColor = true },
+            new SkinData { name = "TORTOISE", price = 150, sprite = Kit.PlayerPicks[3], color = Hex("#FF8A3D"), fullColor = true },
+            new SkinData { name = "VOLT", price = 250, sprite = Kit.PlayerPicks[4], color = Hex("#A66BFF"), fullColor = true },
+            new SkinData { name = "PEARL", price = 400, sprite = Kit.PlayerPicks[5], color = Color.white, rainbow = true, fullColor = true },
         };
         EditorUtility.SetDirty(library);
         AssetDatabase.SaveAssets();

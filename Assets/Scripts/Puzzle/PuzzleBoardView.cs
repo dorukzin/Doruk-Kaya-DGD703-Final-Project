@@ -671,7 +671,7 @@ public partial class PuzzleBoardView : MonoBehaviour, IPointerDownHandler, IDrag
                 break;
             }
             case Special.Smoke:
-                PlaySmokeCloud(at);
+                PlaySmokeCloud(at, p);
                 AudioManager.Play(Sfx.NewLane, 0.6f, 0.9f);
                 break;
             case Special.Firework:

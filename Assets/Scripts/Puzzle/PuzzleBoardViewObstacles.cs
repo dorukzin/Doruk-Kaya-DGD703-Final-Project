@@ -345,22 +345,55 @@ public partial class PuzzleBoardView
         return 0.32f;
     }
 
-    private void PlaySmokeCloud(Vector2 at)
+    // Juice: mor-lila duman halkasi disa dogru kabarir, ortada parlak bir flas, sok dalgasi ve yildiz saciliyor.
+    private void PlaySmokeCloud(Vector2 at, GridPos p)
     {
-        for (int k = 0; k < 3; k++)
+        Color[] tints = { new Color(0.86f, 0.78f, 1f, 0.95f), new Color(0.97f, 0.94f, 1f, 0.95f), new Color(0.74f, 0.6f, 0.95f, 0.9f) };
+        for (int k = 0; k < 7; k++)
         {
-            var cloud = NewImage("Smoke", effectLayer, Or(art.SmokeCloud, art.Ring), cell * 5f);
-            cloud.color = new Color(0.9f, 0.92f, 0.95f, 0.85f);
-            cloud.rectTransform.anchoredPosition = at + Random.insideUnitCircle * cell * 0.4f;
-            cloud.rectTransform.localScale = Vector3.one * 0.3f;
+            var cloud = NewImage("Smoke", effectLayer, Or(art.SmokeCloud, art.Ring), cell * (k == 0 ? 3.6f : 2.4f));
+            cloud.color = tints[k % tints.Length];
+            Vector2 dir = k == 0 ? Vector2.zero : (Vector2)(Quaternion.Euler(0f, 0f, k * 60f + Random.Range(-15f, 15f)) * Vector2.up);
+            cloud.rectTransform.anchoredPosition = at;
+            cloud.rectTransform.localScale = Vector3.one * 0.2f;
+            cloud.rectTransform.localEulerAngles = new Vector3(0f, 0f, Random.Range(0f, 360f));
             DOTween.Sequence()
-                .AppendInterval(k * 0.06f)
-                .Append(cloud.rectTransform.DOScale(1f + 0.1f * k, 0.35f).SetEase(Ease.OutCubic))
-                .Join(cloud.rectTransform.DORotate(new Vector3(0f, 0f, 30f * (k - 1)), 0.6f))
-                .Append(cloud.DOFade(0f, 0.35f))
+                .AppendInterval(k * 0.025f)
+                .Append(cloud.rectTransform.DOScale(1f + Random.Range(0f, 0.25f), 0.4f).SetEase(Ease.OutBack))
+                .Join(cloud.rectTransform.DOAnchorPos(at + dir * cell * 1.15f, 0.45f).SetEase(Ease.OutCubic))
+                .Join(cloud.rectTransform.DOLocalRotate(new Vector3(0f, 0f, Random.Range(-60f, 60f)), 0.9f, RotateMode.LocalAxisAdd))
+                .Append(cloud.rectTransform.DOAnchorPos(at + dir * cell * 1.5f + Vector2.up * cell * 0.4f, 0.45f).SetEase(Ease.OutQuad))
+                .Join(cloud.DOFade(0f, 0.45f))
                 .SetLink(cloud.gameObject)
                 .OnComplete(() => Destroy(cloud.gameObject));
         }
+
+        var flash = NewImage("SmokeFlash", effectLayer, Or(art.SmokeCloud, art.Ring), cell * 2f);
+        flash.color = new Color(1f, 0.95f, 0.75f, 0.9f);
+        flash.rectTransform.anchoredPosition = at;
+        flash.rectTransform.localScale = Vector3.one * 0.3f;
+        DOTween.Sequence()
+            .Append(flash.rectTransform.DOScale(1.3f, 0.18f).SetEase(Ease.OutQuad))
+            .Join(flash.DOFade(0f, 0.25f).SetEase(Ease.InQuad))
+            .SetLink(flash.gameObject)
+            .OnComplete(() => Destroy(flash.gameObject));
+
+        var ring = NewImage("SmokeRing", effectLayer, art.Ring, cell * 4.2f);
+        ring.color = new Color(0.8f, 0.62f, 1f, 0.9f);
+        ring.rectTransform.anchoredPosition = at;
+        ring.rectTransform.localScale = Vector3.one * 0.15f;
+        DOTween.Sequence()
+            .Append(ring.rectTransform.DOScale(1f, 0.4f).SetEase(Ease.OutQuad))
+            .Join(ring.DOFade(0f, 0.4f).SetEase(Ease.InQuad))
+            .SetLink(ring.gameObject)
+            .OnComplete(() => Destroy(ring.gameObject));
+
+        if (fxLayer != null && art.Burst != null)
+            UIBurst.Spawn(fxLayer, CellPosIn(fxLayer, p), art.Burst, new Color(0.85f, 0.7f, 1f), 14, cell * 1.6f);
+
+        // Tahta kisa bir sarsinti yapar.
+        RectTransform board = (RectTransform)transform;
+        if (!DOTween.IsTweening(board)) board.DOShakeAnchorPos(0.3f, cell * 0.12f, 18, 90f, false, true).SetLink(gameObject);
     }
 
     private bool LockedCell(GridPos p) => board.CurtainAt(p) > 0 || board.ChainAt(p);

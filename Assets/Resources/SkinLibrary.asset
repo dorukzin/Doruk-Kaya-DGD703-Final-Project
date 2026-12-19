@@ -13,39 +13,45 @@ MonoBehaviour:
   m_Name: SkinLibrary
   m_EditorClassIdentifier: Assembly-CSharp::SkinLibrary
   skins:
-  - name: NEON
+  - name: CORAL
     price: 0
-    sprite: {fileID: 21300000, guid: 0bf13e5e10ba23143af421ee9de7b316, type: 3}
+    sprite: {fileID: 21300000, guid: b249676ce261ea040a58fb46369e4b15, type: 3}
     color: {r: 0.9098039, g: 0.34117648, b: 0.23529412, a: 1}
     spin: 0
     rainbow: 0
-  - name: SKY
+    fullColor: 1
+  - name: MINT
     price: 40
-    sprite: {fileID: 21300000, guid: 0bf13e5e10ba23143af421ee9de7b316, type: 3}
+    sprite: {fileID: 21300000, guid: 7c3f31683ab21274793cdc1112b1703b, type: 3}
     color: {r: 0.34509805, g: 0.9647059, b: 0.88235295, a: 1}
     spin: 0
     rainbow: 0
+    fullColor: 1
   - name: FROST
     price: 80
-    sprite: {fileID: 21300000, guid: 8a5ae0d8267f6d941b358c71dce453cc, type: 3}
+    sprite: {fileID: 21300000, guid: be10d720ba2087e42b040202ade65e09, type: 3}
     color: {r: 0.7490196, g: 0.9647059, b: 1, a: 1}
-    spin: 40
+    spin: 0
     rainbow: 0
-  - name: EMBER
+    fullColor: 1
+  - name: TORTOISE
     price: 150
-    sprite: {fileID: 21300000, guid: 4cee590d7d952bd4eaec5b4c3fee9903, type: 3}
+    sprite: {fileID: 21300000, guid: 220523634cedeb54a9d4fa73da8b0c0f, type: 3}
     color: {r: 1, g: 0.5411765, b: 0.23921569, a: 1}
     spin: 0
     rainbow: 0
-  - name: NOVA
+    fullColor: 1
+  - name: VOLT
     price: 250
-    sprite: {fileID: 21300000, guid: 8b39fe96fa046ba4cad224ff039ec422, type: 3}
-    color: {r: 0.9882353, g: 0.5921569, b: 0.49411765, a: 1}
-    spin: 45
+    sprite: {fileID: 21300000, guid: abeb6ccfc6799874eb1b7dc2a61d5c9e, type: 3}
+    color: {r: 0.6509804, g: 0.41960785, b: 1, a: 1}
+    spin: 0
     rainbow: 0
-  - name: PRISM
+    fullColor: 1
+  - name: PEARL
     price: 400
-    sprite: {fileID: 21300000, guid: 002851a04ab4242489c8e71f0f7f401c, type: 3}
+    sprite: {fileID: 21300000, guid: eeb1e35d8fc585b47bb0ad89dd97d7d7, type: 3}
     color: {r: 1, g: 1, b: 1, a: 1}
-    spin: 80
+    spin: 0
     rainbow: 1
+    fullColor: 1

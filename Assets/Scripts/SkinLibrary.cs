@@ -12,9 +12,11 @@ public class SkinData
     public float spin;
     [Tooltip("Renk surekli gokkusagi gibi degisir.")]
     public bool rainbow;
+    [Tooltip("Sprite kendi renginde (boyali pena): cekirdek boyanmaz, renk sadece arkadaki isiga gider.")]
+    public bool fullColor;
 }
 
-// Magazadaki toplarin listesi. Assets/Resources/SkinLibrary.asset olarak durur,
+// Magazadaki penalarin listesi (eskiden toplardi). Assets/Resources/SkinLibrary.asset olarak durur,
 // Tools > LEAPLINE > Build All Scenes ile (sekil sprite'lari dahil) uretilir.
 [CreateAssetMenu(fileName = "SkinLibrary", menuName = "LEAPLINE/Skin Library")]
 public class SkinLibrary : ScriptableObject

@@ -381,7 +381,7 @@ public static partial class LeaplineSceneBuilder
 
         // Siradaki bolumun ustunde ziplayan top (secili skin).
         var markerRect = CreateRect("CurrentLevelOrb", content);
-        SetRect(markerRect, BottomCenter, BottomCenter, Center, Vector2.zero, new Vector2(64f, 64f));
+        SetRect(markerRect, BottomCenter, BottomCenter, Center, Vector2.zero, new Vector2(88f, 88f));
         var glow = CreateRect("CurrentLevelOrbGlow", markerRect);
         SetRect(glow, Center, Center, Center, Vector2.zero, new Vector2(240f, 240f));
         var glowImage = AddImage(glow, glowSprite, new Color(Mint.r, Mint.g, Mint.b, 0.45f));
@@ -648,7 +648,7 @@ public static partial class LeaplineSceneBuilder
         StoreItems storeItems;
         AddRibbon(page, "ShopRibbon", "SHOP", new Vector2(0f, -250f), 520f, out _, out _);
 
-        string[] tabNames = { "ORBS", "GUITARS", "STORE" };
+        string[] tabNames = { "PICKS", "GUITARS", "STORE" };
         string[] tabIds = { "TabOrbsButton", "TabGuitarsButton", "TabLivesButton" };
         var tabBackgrounds = new Image[3];
         var tabLabels = new TextMeshProUGUI[3];
@@ -686,7 +686,7 @@ public static partial class LeaplineSceneBuilder
         livesPage.gameObject.SetActive(false);
         CreateGoldPill("ShopGoldPill", page, TopRight, new Vector2(-24f, -232f), new Vector2(240f, 92f));
 
-        var info = CreateText("ShopInfoText", "SPEND YOUR NOTES ON NEW ORBS AND GUITARS", page, 30f, FontStyles.Normal, Kit.Muted);
+        var info = CreateText("ShopInfoText", "SPEND YOUR NOTES ON NEW PICKS AND GUITARS", page, 30f, FontStyles.Normal, Kit.Muted);
         SetRect(info.rectTransform, BottomCenter, BottomCenter, BottomCenter, new Vector2(0f, NavBarHeight + 24f), new Vector2(980f, 50f));
 
         var shop = manager.AddComponent<ShopMenu>();

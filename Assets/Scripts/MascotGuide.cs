@@ -156,7 +156,7 @@ public class MascotGuide : MonoBehaviour
             case TabShop:
                 return new[]
                 {
-                    "This is the SHOP. Spend your notes on new orbs, guitars and lives.",
+                    "This is the SHOP. Spend your notes on new picks, guitars and lives.",
                     "Pick something you like and buy it!",
                 };
             case TabLeaderboard:

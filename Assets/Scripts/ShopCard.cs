@@ -52,7 +52,7 @@ public class ShopCard : MonoBehaviour
     private void Show(string title, int price, bool owned, bool selected, bool affordable)
     {
         DOTween.Kill(statusText);
-        nameText.text = title;
+        nameText.text = Loc.T(title);
         bool roadOnly = price < 0; // Sohret Yolu'na ozel: notayla alinamaz
         priceIcon.SetActive(!owned && !roadOnly);
 

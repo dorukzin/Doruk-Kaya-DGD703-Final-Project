@@ -16,6 +16,9 @@ public class GameHud : MonoBehaviour
     [SerializeField] private Image[] hearts;
     [SerializeField] private TextMeshProUGUI comboText;
     [SerializeField] private Image magnetBar;
+    [Tooltip("Sag ustteki buyuk guclendirme kutulari (sure halkasi + ikon).")]
+    [SerializeField] private PowerBadge magnetBadge;
+    [SerializeField] private PowerBadge shieldBadge;
     [Header("Bolum hedefi (REGULAR)")]
     [SerializeField] private RectTransform goalRoot;
     [SerializeField] private TextMeshProUGUI goalTitle;
@@ -112,11 +115,25 @@ public class GameHud : MonoBehaviour
         }
     }
 
-    public void SetMagnet(float fraction)
+    public void SetMagnet(float fraction, float secondsLeft = -1f)
     {
+        if (magnetBadge != null)
+        {
+            magnetBadge.Show(fraction > 0f);
+            magnetBadge.SetFraction(fraction);
+            if (secondsLeft >= 0f) magnetBadge.SetLabel(Mathf.CeilToInt(secondsLeft) + "s");
+        }
         if (magnetBar == null) return;
         magnetBar.transform.parent.gameObject.SetActive(fraction > 0f);
         magnetBar.fillAmount = fraction;
+    }
+
+    // Kalkan sure tutmaz; ilk darbede kirilir. Kutu kalkan durdukca gorunur.
+    public void SetShield(bool on)
+    {
+        if (shieldBadge == null || shieldBadge.Shown == on) return;
+        shieldBadge.Show(on);
+        shieldBadge.SetFraction(1f);
     }
 
     // ADVENTURE'da sure gosterilmez.

@@ -20,6 +20,9 @@ public class AudioManager : MonoBehaviour
 
     private AudioLibrary library;
     private AudioSource musicSource;
+    private AudioSource actionSource;
+    private bool actionOn;
+    private float musicLevel = 1f;
     private AudioSource[] voices;
     private int nextVoice;
 
@@ -39,7 +42,14 @@ public class AudioManager : MonoBehaviour
         musicSource = gameObject.AddComponent<AudioSource>();
         musicSource.loop = true;
         musicSource.playOnAwake = false;
-        musicSource.volume = MusicVolume * LoadMusicVolume();
+        musicLevel = LoadMusicVolume();
+        musicSource.volume = MusicVolume * musicLevel;
+        actionSource = gameObject.AddComponent<AudioSource>();
+        actionSource.loop = true;
+        actionSource.playOnAwake = false;
+        actionSource.volume = 0f;
+        // Oyun sahnesi disinda hep sakin muzik; oyun sahnesinde GameManager karar verir.
+        UnityEngine.SceneManagement.SceneManager.sceneLoaded += (scene, _) => { if (scene.name != "Game") SetAdventureMusic(false); };
         sfxVolume = LoadSfxVolume();
         AudioListener.volume = 1f;
 
@@ -99,7 +109,43 @@ public class AudioManager : MonoBehaviour
 
     public static void SetMusicVolume(float value)
     {
-        if (instance != null) instance.musicSource.volume = MusicVolume * Mathf.Clamp01(value);
+        if (instance == null) return;
+        instance.musicLevel = Mathf.Clamp01(value);
+        instance.musicSource.volume = instance.actionOn ? 0f : MusicVolume * instance.musicLevel;
+        instance.actionSource.volume = instance.actionOn ? MusicVolume * instance.musicLevel : 0f;
+    }
+
+    // ADVENTURE kosusu: sakin gitar muzigi yerine hizli rock calar (yumusak gecisle).
+    // Her sahne yuklenince sakin muzige doner; oyun sahnesi ADVENTURE'sa GameManager tekrar acar.
+    public static void SetAdventureMusic(bool on)
+    {
+        if (instance == null || instance.library == null || instance.library.adventureMusic == null) return;
+        if (instance.actionOn == on) return;
+        instance.actionOn = on;
+        instance.StopAllCoroutines();
+        instance.StartCoroutine(instance.Crossfade(on));
+    }
+
+    private System.Collections.IEnumerator Crossfade(bool toAction)
+    {
+        AudioSource from = toAction ? musicSource : actionSource;
+        AudioSource to = toAction ? actionSource : musicSource;
+        if (toAction && actionSource.clip == null) actionSource.clip = library.adventureMusic;
+        if (toAction) { actionSource.time = 0f; actionSource.Play(); }
+        else if (!musicSource.isPlaying && musicSource.clip != null) musicSource.Play();
+        float startFrom = from.volume;
+        const float duration = 0.6f;
+        for (float t = 0f; t < duration; t += Time.unscaledDeltaTime)
+        {
+            float k = t / duration;
+            float target = MusicVolume * musicLevel;
+            from.volume = Mathf.Lerp(startFrom, 0f, k);
+            to.volume = Mathf.Lerp(0f, target, k);
+            yield return null;
+        }
+        from.volume = 0f;
+        to.volume = MusicVolume * musicLevel;
+        if (!toAction) actionSource.Stop();
     }
 
     public static void SetSfxVolume(float value)

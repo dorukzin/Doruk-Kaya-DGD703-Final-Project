@@ -1,8 +1,8 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// Bir topu (cekirdek + glow) secili ya da verilen skin'e boyar.
-// Menudeki top, oyuncu topu ve magaza kartlarindaki onizlemeler bunu kullanir.
+// Bir penayi (cekirdek + glow) secili ya da verilen skin'e boyar.
+// Menudeki pena, oyuncunun penasi ve magaza kartlarindaki onizlemeler bunu kullanir.
 public class SkinView : MonoBehaviour
 {
     [SerializeField] private Image core;
@@ -44,8 +44,9 @@ public class SkinView : MonoBehaviour
     // Cekirdegin alfasi korunur: oyuncu carpinca yapilan yanip sonme bozulmasin.
     private void SetColor(Color color)
     {
-        color.a = core.color.a;
-        core.color = color;
+        Color tint = skin != null && skin.fullColor ? Color.white : color;
+        tint.a = core.color.a;
+        core.color = tint;
         if (glow != null) glow.color = new Color(color.r, color.g, color.b, glowAlpha);
     }
 }
