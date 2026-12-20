@@ -55,6 +55,7 @@ public class ResolveStep
 {
     public List<(GridPos pos, Piece piece, ClearReason reason)> Cleared = new List<(GridPos, Piece, ClearReason)>();
     public List<(GridPos pos, Piece piece)> Created = new List<(GridPos, Piece)>();
+    public List<(GridPos pos, Piece piece)> Changed = new List<(GridPos, Piece)>(); // sis: tas yerinde baska tasa donustu
     public List<(GridPos from, GridPos to)> Falls = new List<(GridPos, GridPos)>();
     public List<(GridPos pos, Piece piece)> Spawned = new List<(GridPos, Piece)>();
     public List<(GridPos pos, int left)> CurtainHits = new List<(GridPos, int)>(); // left = kalan kat

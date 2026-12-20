@@ -204,7 +204,7 @@ public partial class Match3Board
             bool super = (Unlocks & SpecialUnlock.SuperPick) != 0, firework = (Unlocks & SpecialUnlock.Firework) != 0,
                 smoke = (Unlocks & SpecialUnlock.Smoke) != 0;
             if (e.longest >= 5) g.Creates = super && e.h && e.v ? Special.SuperPick : Special.Pick;
-            else if (e.h && e.v) g.Creates = smoke && IsTShape(runs, runsOf[kv.Key]) ? Special.Smoke : Special.Amp;
+            else if (e.h && e.v) g.Creates = smoke && !HasSmoke() && IsTShape(runs, runsOf[kv.Key]) ? Special.Smoke : Special.Amp;
             else if (e.longest == 4) g.Creates = e.h ? Special.SpeakerColumn : Special.SpeakerRow;
             else if (e.sq) g.Creates = firework ? Special.Firework : Special.Amp;
             else g.Creates = Special.None;

@@ -33,7 +33,7 @@ public class BackKey : MonoBehaviour
         if (Ads.Showing) return;
 
         string scene = SceneManager.GetActiveScene().name;
-        if (scene == "Game" || scene == "Splash") return;
+        if (scene == "Game" || scene == "Splash" || scene == "Intro") return;
 
         PanelAnimator panel = TopOpenPanel();
         if (panel != null)

@@ -15,6 +15,8 @@ public class PuzzleGameController : MonoBehaviour
     private const float ClickDelay = 0.12f;
 
     [SerializeField] private PuzzleBoardView view;
+    [Tooltip("Tahtanin altindaki karakter guclendirmeleri (DJ, Cadi, Saksafoncu, Korgi).")]
+    [SerializeField] private PuzzleBoosterBar boosterBar;
     [SerializeField] private PuzzleHud hud;
     [SerializeField] private TextMeshProUGUI bannerText;
     [SerializeField] private TextMeshProUGUI goalIntroText;
@@ -67,6 +69,11 @@ public class PuzzleGameController : MonoBehaviour
         view.InputEnabled = false;
         view.SwapRequested += OnSwap;
         view.ActivateRequested += OnActivate;
+        if (boosterBar != null)
+        {
+            boosterBar.Pressed += OnBooster;
+            for (int i = 0; i < boosterLeft.Length; i++) boosterBar.SetCount(i, boosterLeft[i]);
+        }
         hud.Setup(level, view.Art);
         ApplyLocation();
         hud.SetMoves(progress.MovesLeft, false);
@@ -240,6 +247,75 @@ public class PuzzleGameController : MonoBehaviour
         view.PlaySteps(result.Steps, OnStep, AfterMove);
     }
 
+    // ------------------------------------------------------------ KARAKTER GUCLENDIRMELERI
+    // Her bolumde her birinden 1 hak; hamle harcamaz.
+
+    private readonly int[] boosterLeft = { 1, 1, 1, 1 };
+
+    private static readonly string[] BoosterTips =
+    {
+        "DJ REMIX! Every note on the board turns into a new one.",
+        "Tap any note and the WITCH zaps it away.",
+        "Tap a row: the SAX blasts two rows away.",
+        "Tap a column: the CORGI barks two columns away."
+    };
+
+    private void OnBooster(int i)
+    {
+        if (state != State.Playing || view.IsBusy || practicing || view.GuideActive) return;
+        if (boosterLeft[i] <= 0) { boosterBar.Deny(i); AudioManager.Play(Sfx.Deny, 1f, 0.6f); return; }
+        if (boosterBar.Armed == i) { CancelBooster(); return; }
+        AudioManager.Play(Sfx.Click, 1.2f, 0.6f);
+        if (i == PuzzleBoosterBar.Remix)
+        {
+            CancelBooster();
+            SpendBooster(i);
+            view.InputEnabled = false;
+            ShowBanner("REMIX!");
+            List<GridPos> spots = board.Remix();
+            view.PlayRemix(spots, AfterMove);
+            return;
+        }
+        boosterBar.SetArmed(i);
+        view.TargetPicker = p => UseBooster(i, p);
+        if (guide != null)
+        {
+            guide.ShowTip(BoosterTips[i]);
+            DOVirtual.DelayedCall(2.4f, () => { if (!practicing) guide.HideTip(null); }).SetLink(gameObject);
+        }
+    }
+
+    private void CancelBooster()
+    {
+        view.TargetPicker = null;
+        if (boosterBar != null) boosterBar.SetArmed(-1);
+    }
+
+    private void SpendBooster(int i)
+    {
+        boosterLeft[i]--;
+        boosterBar.SetCount(i, boosterLeft[i]);
+        boosterBar.Pop(i);
+        Haptics.Tap();
+    }
+
+    private void UseBooster(int i, GridPos p)
+    {
+        boosterBar.SetArmed(-1);
+        if (state != State.Playing) return;
+        SwapResult result = i == PuzzleBoosterBar.Cell ? board.BoosterCell(p)
+            : i == PuzzleBoosterBar.Rows ? board.BoosterRows(p.Y)
+            : board.BoosterColumns(p.X);
+        if (!result.Valid) { boosterBar.Deny(i); return; }
+        SpendBooster(i);
+        if (guide != null) guide.HideTip(null);
+        view.EndGuide();
+        view.InputEnabled = false;
+        view.PlayBoosterCameo(i, p, boosterBar.IconOf(i));
+        AudioManager.Play(i == PuzzleBoosterBar.Cell ? Sfx.PowerUp : Sfx.Go, 1.1f, 0.8f);
+        DOVirtual.DelayedCall(0.3f, () => view.PlaySteps(result.Steps, OnStep, AfterMove)).SetLink(gameObject);
+    }
+
     // Kombo yazisi: zincir uzadikca ve bir hamlede cok tas gidince GOOD! -> GREAT! -> ... -> INCREDIBLE!
     private void ShowCombo(ResolveStep step)
     {
@@ -269,7 +345,7 @@ public class PuzzleGameController : MonoBehaviour
         PlayerPrefs.Save();
         string tip = s == Special.SuperPick ? "You made a SUPER PICK! Tap it to clear two colors."
             : s == Special.Firework ? "You made a FIREWORK! Tap it and it flies to a target."
-            : s == Special.Smoke ? "You made a SMOKE BOMB! Tap it to hit blockers all around."
+            : s == Special.Smoke ? "You made a SMOKE BOMB! Tap it to fog a 5x5 area and change every note in it."
             : s == Special.Pick ? "You made a GOLDEN PICK! Tap it to clear a goal color."
             : s == Special.Amp ? "You made an AMP! Tap it to blast the notes around it."
             : "You made a SPEAKER! Tap it to clear a whole line.";

@@ -43,6 +43,8 @@ public static partial class LeaplineUiKit
 
         for (int i = 0; i < PlayerPickNames.Length; i++) PlayerPicks[i] = Painted("UI_Pick_" + PlayerPickNames[i], PickRed);
 
+        for (int i = 0; i < BoosterFaceNames.Length; i++) BoosterFaces[i] = Painted("UI_Booster_" + BoosterFaceNames[i], IconStar);
+
         string[] buddy = { "UI_Note_Wave", "UI_Note_Point", "UI_Note_Cheer", "UI_Note_Run" };
         for (int i = 0; i < buddy.Length; i++) NoteBuddy[i] = Painted(buddy[i], null);
 

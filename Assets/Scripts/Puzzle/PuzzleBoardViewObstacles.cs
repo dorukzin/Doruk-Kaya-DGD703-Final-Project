@@ -348,25 +348,33 @@ public partial class PuzzleBoardView
     // Juice: mor-lila duman halkasi disa dogru kabarir, ortada parlak bir flas, sok dalgasi ve yildiz saciliyor.
     private void PlaySmokeCloud(Vector2 at, GridPos p)
     {
-        Color[] tints = { new Color(0.86f, 0.78f, 1f, 0.95f), new Color(0.97f, 0.94f, 1f, 0.95f), new Color(0.74f, 0.6f, 0.95f, 0.9f) };
-        for (int k = 0; k < 7; k++)
-        {
-            var cloud = NewImage("Smoke", effectLayer, Or(art.SmokeCloud, art.Ring), cell * (k == 0 ? 3.6f : 2.4f));
-            cloud.color = tints[k % tints.Length];
-            Vector2 dir = k == 0 ? Vector2.zero : (Vector2)(Quaternion.Euler(0f, 0f, k * 60f + Random.Range(-15f, 15f)) * Vector2.up);
-            cloud.rectTransform.anchoredPosition = at;
-            cloud.rectTransform.localScale = Vector3.one * 0.2f;
-            cloud.rectTransform.localEulerAngles = new Vector3(0f, 0f, Random.Range(0f, 360f));
-            DOTween.Sequence()
-                .AppendInterval(k * 0.025f)
-                .Append(cloud.rectTransform.DOScale(1f + Random.Range(0f, 0.25f), 0.4f).SetEase(Ease.OutBack))
-                .Join(cloud.rectTransform.DOAnchorPos(at + dir * cell * 1.15f, 0.45f).SetEase(Ease.OutCubic))
-                .Join(cloud.rectTransform.DOLocalRotate(new Vector3(0f, 0f, Random.Range(-60f, 60f)), 0.9f, RotateMode.LocalAxisAdd))
-                .Append(cloud.rectTransform.DOAnchorPos(at + dir * cell * 1.5f + Vector2.up * cell * 0.4f, 0.45f).SetEase(Ease.OutQuad))
-                .Join(cloud.DOFade(0f, 0.45f))
-                .SetLink(cloud.gameObject)
-                .OnComplete(() => Destroy(cloud.gameObject));
-        }
+        Color[] tints = { new Color(0.86f, 0.78f, 1f, 0.97f), new Color(0.97f, 0.94f, 1f, 0.97f), new Color(0.74f, 0.6f, 0.95f, 0.95f) };
+        // 5x5 alani kaplayan sis: bulutlar merkezden disa kabarir, alan bir sure sisin altinda kalir
+        // (bu sirada taslar degisir), sonra sis yukari suzulup dagilir.
+        int k = 0;
+        for (int dx = -2; dx <= 2; dx++)
+            for (int dy = -2; dy <= 2; dy++)
+            {
+                if ((dx + dy) % 2 != 0 && Mathf.Abs(dx) + Mathf.Abs(dy) > 1) continue;
+                k++;
+                var cloud = NewImage("Smoke", effectLayer, Or(art.SmokeCloud, art.Ring), cell * (dx == 0 && dy == 0 ? 2.6f : 2.1f));
+                cloud.color = tints[k % tints.Length];
+                Vector2 target = at + new Vector2(dx, dy) * cell + Random.insideUnitCircle * cell * 0.15f;
+                cloud.rectTransform.anchoredPosition = at;
+                cloud.rectTransform.localScale = Vector3.one * 0.2f;
+                cloud.rectTransform.localEulerAngles = new Vector3(0f, 0f, Random.Range(0f, 360f));
+                float delay = (Mathf.Abs(dx) + Mathf.Abs(dy)) * 0.03f;
+                DOTween.Sequence()
+                    .AppendInterval(delay)
+                    .Append(cloud.rectTransform.DOScale(1f + Random.Range(0f, 0.2f), 0.32f).SetEase(Ease.OutBack))
+                    .Join(cloud.rectTransform.DOAnchorPos(target, 0.32f).SetEase(Ease.OutCubic))
+                    .Join(cloud.rectTransform.DOLocalRotate(new Vector3(0f, 0f, Random.Range(-40f, 40f)), 1.3f, RotateMode.LocalAxisAdd))
+                    .AppendInterval(0.45f - delay)
+                    .Append(cloud.rectTransform.DOAnchorPos(target + Vector2.up * cell * 0.6f, 0.5f).SetEase(Ease.InQuad))
+                    .Join(cloud.DOFade(0f, 0.5f))
+                    .SetLink(cloud.gameObject)
+                    .OnComplete(() => Destroy(cloud.gameObject));
+            }
 
         var flash = NewImage("SmokeFlash", effectLayer, Or(art.SmokeCloud, art.Ring), cell * 2f);
         flash.color = new Color(1f, 0.95f, 0.75f, 0.9f);
@@ -378,7 +386,7 @@ public partial class PuzzleBoardView
             .SetLink(flash.gameObject)
             .OnComplete(() => Destroy(flash.gameObject));
 
-        var ring = NewImage("SmokeRing", effectLayer, art.Ring, cell * 4.2f);
+        var ring = NewImage("SmokeRing", effectLayer, art.Ring, cell * 6f);
         ring.color = new Color(0.8f, 0.62f, 1f, 0.9f);
         ring.rectTransform.anchoredPosition = at;
         ring.rectTransform.localScale = Vector3.one * 0.15f;

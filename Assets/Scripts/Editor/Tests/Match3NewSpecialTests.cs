@@ -88,14 +88,28 @@ public class Match3NewSpecialTests
     }
 
     [Test]
-    public void Smoke_HitsObstaclesIn5x5_PiecesIn3x3()
+    public void Smoke_ChangesWhole5x5_InnerObstaclesTakeOneHit()
     {
         var b = Board(SpecialUnlock.Smoke, With('m'));
-        Block box = b.AddBlock(BlockType.Box, 2, P(0, 0));
+        Block inner = b.AddBlock(BlockType.Box, 2, P(1, 1));
+        Block outer = b.AddBlock(BlockType.Box, 2, P(4, 0));
         var r = b.TryActivate(P(2, 2));
-        var cleared = r.Steps[0].Cleared.Select(c => c.pos).ToList();
-        Assert.AreEqual(1, box.Hp);
-        Assert.Contains(P(1, 1), cleared);
-        Assert.IsFalse(cleared.Contains(P(0, 2)));
+        var changed = r.Steps[0].Changed.Select(c => c.pos).ToList();
+        Assert.AreEqual(1, inner.Hp);
+        Assert.AreEqual(2, outer.Hp);
+        Assert.Contains(P(0, 0), changed);
+        Assert.Contains(P(0, 2), changed);
+        Assert.Contains(P(4, 4), changed);
+        Assert.IsFalse(changed.Contains(P(1, 1)));
+        Assert.AreEqual(1, r.Steps[0].Cleared.Count); // sadece sisin kendisi gider
+        Assert.AreEqual(0, b.FindMatches().Count);   // sis bedava eslesme birakmaz
+    }
+
+    [Test]
+    public void TShape_MakesAmp_WhenSmokeAlreadyOnBoard()
+    {
+        var b = Board(SpecialUnlock.Smoke, "302", "010", "203", "102");
+        b.SetPiece(P(2, 0), new Piece(-1, Special.Smoke));
+        Assert.AreEqual(Special.Amp, Made(b.TrySwap(P(1, 3), P(1, 2))));
     }
 }

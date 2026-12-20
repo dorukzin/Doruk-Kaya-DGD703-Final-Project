@@ -32,6 +32,8 @@ public partial class PuzzleBoardView : MonoBehaviour, IPointerDownHandler, IDrag
     public event Action<GridPos> ActivateRequested;   // guclendirmeye dokunuldu
 
     public bool InputEnabled { get; set; }
+    // Karakter guclendirmesi hedef beklerken: bir sonraki dokunus kaydirma yerine buraya gider.
+    public Action<GridPos> TargetPicker { get; set; }
     public bool IsBusy { get; private set; }
     public PuzzleArt Art => art;
     public float CellSize => cell;
@@ -237,7 +239,7 @@ public partial class PuzzleBoardView : MonoBehaviour, IPointerDownHandler, IDrag
 
     public void OnDrag(PointerEventData e)
     {
-        if (!pressed.HasValue || dragUsed || !InputEnabled || IsBusy) return;
+        if (!pressed.HasValue || dragUsed || !InputEnabled || IsBusy || TargetPicker != null) return;
         TryCell(e, out _, out Vector2 local);
         Vector2 d = local - pressLocal;
         if (d.magnitude < DragThreshold) return;
@@ -256,6 +258,15 @@ public partial class PuzzleBoardView : MonoBehaviour, IPointerDownHandler, IDrag
         GridPos p = pressed.Value;
         pressed = null;
         if (dragUsed || !InputEnabled || IsBusy) return;
+
+        if (TargetPicker != null)
+        {
+            Action<GridPos> pick = TargetPicker;
+            TargetPicker = null;
+            ClearSelection();
+            pick(p);
+            return;
+        }
 
         if (selected.HasValue)
         {
@@ -404,6 +415,8 @@ public partial class PuzzleBoardView : MonoBehaviour, IPointerDownHandler, IDrag
         StartCoroutine(Run(default, default, steps, onStep, done, false));
     }
 
+    private float longestChange;
+
     private IEnumerator Run(GridPos a, GridPos b, List<ResolveStep> steps, Action<ResolveStep> onStep, Action done, bool withSwap)
     {
         IsBusy = true;
@@ -443,8 +456,21 @@ public partial class PuzzleBoardView : MonoBehaviour, IPointerDownHandler, IDrag
                 v.Rect.DOScale(1f, CreateTime).SetEase(Ease.OutBack).SetLink(v.gameObject);
             }
             if (step.Created.Count > 0) AudioManager.Play(Sfx.PowerUp, 1.1f, 0.7f);
+            // Sis: taslar yerinde baska taslara donusur (sisin icinden "pop" ile cikar).
+            foreach (var c in step.Changed)
+            {
+                PieceView v = views[c.pos.X, c.pos.Y];
+                if (v == null) continue;
+                v.Set(c.piece, art);
+                v.Rect.DOKill(true);
+                v.Rect.localScale = Vector3.one * 0.2f;
+                float d = UnityEngine.Random.Range(0f, 0.12f);
+                v.Rect.DOScale(1f, 0.32f).SetDelay(d).SetEase(Ease.OutBack).SetLink(v.gameObject);
+            }
+            if (step.Changed.Count > 0) { AudioManager.Play(Sfx.NewLane, 1.2f, 0.7f); longestChange = 0.4f; }
 
-            float longest = step.Created.Count > 0 ? CreateTime : 0f;
+            float longest = Mathf.Max(step.Created.Count > 0 ? CreateTime : 0f, longestChange);
+            longestChange = 0f;
             foreach (var f in step.Falls)
             {
                 PieceView v = views[f.from.X, f.from.Y];
@@ -717,6 +743,107 @@ public partial class PuzzleBoardView : MonoBehaviour, IPointerDownHandler, IDrag
             IsBusy = false;
             done?.Invoke();
         }).SetLink(gameObject);
+    }
+
+    // DJ remiksi: taslar dalga halinde kuculup yeni renkleriyle geri "pop" eder.
+    public void PlayRemix(List<GridPos> spots, Action done)
+    {
+        StopHint();
+        IsBusy = true;
+        Vector2 center = Vector2.zero;
+        float last = 0f;
+        foreach (GridPos p in spots)
+        {
+            PieceView v = views[p.X, p.Y];
+            if (v == null) continue;
+            float delay = (CellPos(p) - center).magnitude / cell * 0.045f;
+            last = Mathf.Max(last, delay);
+            Piece fresh = board.Get(p);
+            v.Rect.DOKill(true);
+            DOTween.Sequence()
+                .AppendInterval(delay)
+                .Append(v.Rect.DOScale(0f, 0.16f).SetEase(Ease.InBack))
+                .AppendCallback(() => v.Set(fresh, art))
+                .Append(v.Rect.DOScale(1f, 0.28f).SetEase(Ease.OutBack))
+                .Join(v.Rect.DOLocalRotate(new Vector3(0f, 0f, 360f), 0.28f, RotateMode.FastBeyond360))
+                .SetLink(v.gameObject);
+        }
+        var ring = NewImage("RemixRing", effectLayer, art.Ring, cell * 2f);
+        ring.color = new Color(0.75f, 0.5f, 1f, 0.9f);
+        ring.rectTransform.anchoredPosition = Vector2.zero;
+        ring.rectTransform.localScale = Vector3.one * 0.2f;
+        DOTween.Sequence()
+            .Append(ring.rectTransform.DOScale(Mathf.Max(board.Width, board.Height) * 0.75f, last + 0.3f).SetEase(Ease.OutQuad))
+            .Join(ring.DOFade(0f, last + 0.3f).SetEase(Ease.InQuad))
+            .SetLink(ring.gameObject)
+            .OnComplete(() => Destroy(ring.gameObject));
+        AudioManager.Play(Sfx.NewLane, 1.25f, 0.9f);
+        DOVirtual.DelayedCall(last + 0.5f, () =>
+        {
+            SyncAll();
+            IsBusy = false;
+            done?.Invoke();
+        }).SetLink(gameObject);
+    }
+
+    // Karakter guclendirmesinin girisi: karakter kartindan tahtaya isik/dalga gelir.
+    // kind: 1 tek kare (cadi yildizi), 2 iki satir (saksafon dalgasi), 3 iki sutun (korgi havlamasi).
+    public void PlayBoosterCameo(int kind, GridPos p, Sprite face)
+    {
+        Vector2 at = CellPos(p);
+        if (kind == 1)
+        {
+            var star = NewImage("WitchStar", effectLayer, art.Ring, cell * 1.8f);
+            star.color = new Color(1f, 0.55f, 0.95f, 0.95f);
+            star.rectTransform.anchoredPosition = at;
+            star.rectTransform.localScale = Vector3.one * 2.4f;
+            DOTween.Sequence()
+                .Append(star.rectTransform.DOScale(0.4f, 0.22f).SetEase(Ease.InQuad))
+                .Append(star.rectTransform.DOScale(1.6f, 0.25f).SetEase(Ease.OutQuad))
+                .Join(star.DOFade(0f, 0.25f))
+                .SetLink(star.gameObject)
+                .OnComplete(() => Destroy(star.gameObject));
+            if (fxLayer != null && art.Burst != null)
+                UIBurst.Spawn(fxLayer, CellPosIn(fxLayer, p), art.Burst, new Color(1f, 0.6f, 0.95f), 16, cell * 1.4f);
+        }
+        else
+        {
+            bool rows = kind == 2;
+            int size = rows ? board.Height : board.Width;
+            int line = rows ? p.Y : p.X;
+            int a = line + 1 < size ? line : line - 1;
+            for (int k = 0; k < 2; k++)
+            {
+                int l = a + k;
+                var beam = NewImage("BoosterBeam", effectLayer, art.Beam, 1f);
+                beam.color = rows ? new Color(1f, 0.82f, 0.35f, 0.95f) : new Color(1f, 0.6f, 0.3f, 0.95f);
+                Vector2 c = CellPos(rows ? new GridPos(0, l) : new GridPos(l, 0));
+                beam.rectTransform.sizeDelta = rows ? new Vector2(board.Width * cell, cell * 0.8f) : new Vector2(cell * 0.8f, board.Height * cell);
+                beam.rectTransform.anchoredPosition = rows ? new Vector2(0f, c.y) : new Vector2(c.x, 0f);
+                beam.rectTransform.localScale = rows ? new Vector3(0.05f, 1f, 1f) : new Vector3(1f, 0.05f, 1f);
+                DOTween.Sequence()
+                    .AppendInterval(k * 0.06f)
+                    .Append(beam.rectTransform.DOScale(1f, 0.25f).SetEase(Ease.OutQuad))
+                    .Append(beam.DOFade(0f, 0.35f))
+                    .SetLink(beam.gameObject)
+                    .OnComplete(() => Destroy(beam.gameObject));
+            }
+            RectTransform b = (RectTransform)transform;
+            if (!DOTween.IsTweening(b)) b.DOShakeAnchorPos(0.3f, cell * 0.1f, 18, 90f, false, true).SetLink(gameObject);
+        }
+        if (face != null)
+        {
+            var cameo = NewImage("BoosterFace", effectLayer, face, cell * 2.2f);
+            cameo.rectTransform.anchoredPosition = at + Vector2.down * cell * 3f;
+            cameo.rectTransform.localScale = Vector3.zero;
+            DOTween.Sequence()
+                .Append(cameo.rectTransform.DOScale(1f, 0.25f).SetEase(Ease.OutBack))
+                .Join(cameo.rectTransform.DOAnchorPos(at + Vector2.down * cell * 1.2f, 0.3f).SetEase(Ease.OutQuad))
+                .AppendInterval(0.25f)
+                .Append(cameo.DOFade(0f, 0.25f))
+                .SetLink(cameo.gameObject)
+                .OnComplete(() => Destroy(cameo.gameObject));
+        }
     }
 
     // Bitis bonusu icin: hucredeki tasi hoparlore cevirir (gorunum + parlama).

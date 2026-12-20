@@ -74,7 +74,7 @@ public static partial class LeaplineSceneBuilder
 
         // ---- Tahta (ekranin ortasi, biraz asagida)
         var boardRoot = CreateRect("Board", canvas);
-        SetRect(boardRoot, Center, Center, Center, new Vector2(0f, -150f), new Vector2(992f, 992f));
+        SetRect(boardRoot, Center, Center, Center, new Vector2(0f, -100f), new Vector2(992f, 992f));
         // Cerceve artik PuzzleBoardView'da tahtanin sekline gore ciziliyor (BoardShapeArt).
         var boardHit = boardRoot.gameObject.AddComponent<Image>();
         boardHit.color = new Color(0f, 0f, 0f, 0f);
@@ -144,7 +144,11 @@ public static partial class LeaplineSceneBuilder
         art.FindPropertyRelative("ConveyorArrow").objectReferenceValue = Kit.TileConveyor;
         art.FindPropertyRelative("Teleport").objectReferenceValue = Kit.TileTeleport;
         art.FindPropertyRelative("SmokeCloud").objectReferenceValue = Kit.FxSmoke;
+        // Alttaki karakter cubuguna yer kalsin diye tahta en fazla 1000 boy olur.
+        bvSo.FindProperty("maxBoardHeight").floatValue = 1000f;
         bvSo.ApplyModifiedPropertiesWithoutUndo();
+
+        PuzzleBoosterBar boosterBar = BuildBoosterBar(canvas);
 
         // ---- Ust panel: [HAMLE] [hedefler + puan cubugu] [pause]
         var hudRoot = CreateRect("PuzzleHud", canvas);
@@ -329,6 +333,7 @@ public static partial class LeaplineSceneBuilder
         var controller = manager.AddComponent<PuzzleGameController>();
         var so = new SerializedObject(controller);
         so.FindProperty("view").objectReferenceValue = boardView;
+        so.FindProperty("boosterBar").objectReferenceValue = boosterBar;
         so.FindProperty("hud").objectReferenceValue = hud;
         so.FindProperty("bannerText").objectReferenceValue = banner;
         so.FindProperty("goalIntroText").objectReferenceValue = goalIntro;
@@ -372,5 +377,72 @@ public static partial class LeaplineSceneBuilder
         resultPanel.gameObject.SetActive(false);
 
         EditorSceneManager.SaveScene(scene, PuzzlePath);
+    }
+
+    // Tahtanin altindaki 4 karakter karti: DJ (remiks), Cadi (tek kare), Saksafoncu (2 satir), Korgi (2 sutun).
+    private static PuzzleBoosterBar BuildBoosterBar(Transform canvas)
+    {
+        string[] labels = { "REMIX", "ZAP", "2 ROWS", "2 COLUMNS" };
+        var bar = CreateRect("BoosterBar", canvas);
+        SetRect(bar, BottomCenter, BottomCenter, BottomCenter, new Vector2(0f, 26f), new Vector2(1040f, 250f));
+        var group = bar.gameObject.AddComponent<CanvasGroup>();
+        var layout = bar.gameObject.AddComponent<HorizontalLayoutGroup>();
+        layout.childAlignment = TextAnchor.MiddleCenter;
+        layout.spacing = 18f;
+        layout.childControlWidth = true;
+        layout.childControlHeight = true;
+        layout.childForceExpandWidth = true;
+        layout.childForceExpandHeight = true;
+
+        var buttons = new Button[4];
+        var icons = new RectTransform[4];
+        var counts = new TextMeshProUGUI[4];
+        var glows = new Image[4];
+        for (int i = 0; i < 4; i++)
+        {
+            var slot = CreateRect("Booster_" + Kit.BoosterFaceNames[i], bar);
+            var bg = AddSliced(slot, Kit.Tile, Color.white);
+            var button = slot.gameObject.AddComponent<Button>();
+            button.targetGraphic = bg;
+            buttons[i] = button;
+
+            var glow = CreateRect("Glow", slot);
+            Stretch(glow, -10f);
+            glows[i] = AddSliced(glow, Kit.Round, new Color(1f, 0.85f, 0.35f, 0f));
+            glows[i].raycastTarget = false;
+
+            var icon = CreateRect("Icon", slot);
+            SetRect(icon, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, 0f), new Vector2(196f, 196f));
+            var iconImage = AddImage(icon, Kit.BoosterFaces[i], Color.white);
+            iconImage.preserveAspect = true;
+            iconImage.raycastTarget = false;
+            icons[i] = icon;
+
+            var label = CreateText("Label", labels[i], slot, 34f, FontStyles.Bold, Kit.Cream);
+            SetRect(label.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 10f), new Vector2(-12f, 46f));
+            label.alignment = TextAlignmentOptions.Center;
+            AutoSize(label, 20f);
+            label.raycastTarget = false;
+
+            var badge = CreateRect("CountBadge", slot);
+            SetRect(badge, new Vector2(1f, 1f), new Vector2(1f, 1f), Center, new Vector2(-24f, -24f), new Vector2(64f, 64f));
+            var badgeImage = AddImage(badge, Kit.Round, new Color(0.9f, 0.25f, 0.3f));
+            badgeImage.raycastTarget = false;
+            var count = CreateText("Count", "1", badge, 40f, FontStyles.Bold, Color.white);
+            Stretch(count.rectTransform, 0f);
+            count.alignment = TextAlignmentOptions.Center;
+            count.raycastTarget = false;
+            counts[i] = count;
+        }
+
+        var component = bar.gameObject.AddComponent<PuzzleBoosterBar>();
+        var so = new SerializedObject(component);
+        SetObjects(so.FindProperty("buttons"), buttons);
+        SetObjects(so.FindProperty("icons"), icons);
+        SetObjects(so.FindProperty("counts"), counts);
+        SetObjects(so.FindProperty("glows"), glows);
+        so.FindProperty("group").objectReferenceValue = group;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        return component;
     }
 }

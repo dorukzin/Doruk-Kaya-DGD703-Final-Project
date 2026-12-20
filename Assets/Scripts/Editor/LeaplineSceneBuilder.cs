@@ -21,6 +21,8 @@ public static partial class LeaplineSceneBuilder
     private const string Tagline = "tap. leap. glow.";
 
     private const string SplashPath = "Assets/Scenes/Splash.unity";
+    private const string IntroPath = "Assets/Scenes/Intro.unity";
+    private const string IntroVideoPath = "Assets/Video/ZinGames_Intro.mp4";
     private const string MainMenuPath = "Assets/Scenes/MainMenu.unity";
     private const string GamePath = "Assets/Scenes/Game.unity";
 
@@ -91,6 +93,7 @@ public static partial class LeaplineSceneBuilder
         BuildSkinLibrary();
         LeaplineAudioBuilder.BuildAudio();
         ConfigureBranding();
+        BuildIntro();
         BuildSplash();
         BuildMainMenu();
         BuildGame();
@@ -153,6 +156,42 @@ public static partial class LeaplineSceneBuilder
         PlayerSettings.productName = ProductName;
         var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(AppIconPath);
         if (icon != null) PlayerSettings.SetIconsForTargetGroup(BuildTargetGroup.Unknown, new[] { icon });
+    }
+
+    // ZINGAMES intro: siyah ekranda dikey video tam ekran oynar, dokununca atlanir, bitince Splash acilir.
+    private static void BuildIntro()
+    {
+        var clip = File.Exists(IntroVideoPath) ? AssetDatabase.LoadAssetAtPath<UnityEngine.Video.VideoClip>(IntroVideoPath) : null;
+        if (clip == null) { if (File.Exists(IntroPath)) AssetDatabase.DeleteAsset(IntroPath); return; }
+        var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+        CreateCamera();
+        Transform canvas = CreateCanvas("IntroCanvas");
+        CreateEventSystem();
+        var back = CreateRect("IntroBlack", canvas);
+        Stretch(back, 0f);
+        AddImage(back, null, Color.black);
+
+        var video = CreateRect("IntroVideo", canvas);
+        Stretch(video, 0f);
+        var raw = video.gameObject.AddComponent<RawImage>();
+        raw.color = Color.black;
+        raw.raycastTarget = false;
+        var fit = video.gameObject.AddComponent<AspectRatioFitter>();
+        fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+        fit.aspectRatio = (float)clip.width / clip.height;
+
+        var player = back.gameObject.AddComponent<UnityEngine.Video.VideoPlayer>();
+        player.playOnAwake = false;
+        player.clip = clip;
+        player.waitForFirstFrame = true;
+        player.audioOutputMode = UnityEngine.Video.VideoAudioOutputMode.Direct;
+
+        var intro = back.gameObject.AddComponent<IntroVideo>();
+        var so = new SerializedObject(intro);
+        so.FindProperty("player").objectReferenceValue = player;
+        so.FindProperty("screen").objectReferenceValue = raw;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        EditorSceneManager.SaveScene(scene, IntroPath);
     }
 
     private static void BuildSplash()
@@ -1759,11 +1798,14 @@ public static partial class LeaplineSceneBuilder
 
     private static void SetBuildOrder()
     {
-        var scenes = new System.Collections.Generic.List<EditorBuildSettingsScene>
+        var scenes = new System.Collections.Generic.List<EditorBuildSettingsScene>();
+        // Ilk sahne ZINGAMES intro videosu, sonra yukleme ekrani.
+        if (File.Exists(IntroPath)) scenes.Add(new EditorBuildSettingsScene(IntroPath, true));
+        scenes.AddRange(new[]
         {
             new EditorBuildSettingsScene(SplashPath, true),
             new EditorBuildSettingsScene(MainMenuPath, true),
-        };
+        });
         if (File.Exists(GamePath)) scenes.Add(new EditorBuildSettingsScene(GamePath, true));
         if (File.Exists(PuzzlePath)) scenes.Add(new EditorBuildSettingsScene(PuzzlePath, true));
         if (File.Exists(StageShowPath)) scenes.Add(new EditorBuildSettingsScene(StageShowPath, true));

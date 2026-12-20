@@ -110,12 +110,13 @@ public partial class Match3Board
                 Activate(step, act.pos, act.piece);
             }
 
-            bool any = step.Cleared.Count > 0 || step.CurtainHits.Count > 0 || step.Created.Count > 0
+            bool any = step.Cleared.Count > 0 || step.CurtainHits.Count > 0 || step.Created.Count > 0 || step.Changed.Count > 0
                 || step.BlockHits.Count > 0 || step.ChainBreaks.Count > 0 || step.IceHits.Count > 0;
             if (!any) break;
 
             foreach (var p in clearSet) cells[p.X, p.Y] = Piece.Empty;
             foreach (var c in step.Created) cells[c.pos.X, c.pos.Y] = c.piece;
+            foreach (var c in step.Changed) if (!clearSet.Contains(c.pos)) cells[c.pos.X, c.pos.Y] = c.piece;
             Collapse(step);
             res.Steps.Add(step);
 
@@ -265,19 +266,29 @@ public partial class Match3Board
         Hit(step, new GridPos(p.X, p.Y - 1), ClearReason.Firework);
     }
 
-    // Duman: 3x3 tas temizler, 5x5 icindeki engellere (blok, perde, zincir, buz) bir kat vurur.
+    // Sis bombasi: 5x5 alani sise bogar; sis kalkinca alandaki duz taslarin hepsi baska taslara donusmus olur
+    // (toplanmaz, yerinde degisir). Ortadaki 3x3'teki engeller (blok, perde, zincir, buz) tek darbe alir.
     private void SmokeAt(ResolveStep step, GridPos c)
     {
-        HitRect(step, c.X - 1, c.Y - 1, c.X + 1, c.Y + 1, ClearReason.Smoke);
         for (int x = c.X - 2; x <= c.X + 2; x++)
             for (int y = c.Y - 2; y <= c.Y + 2; y++)
             {
                 var p = new GridPos(x, y);
                 if (!IsPlayable(p)) continue;
-                if (HasBlock(x, y)) HitBlock(step, BlockAt(p));
-                else if (curtains[x, y] > 0) HitCurtain(step, p);
-                else if (BreakChain(step, p)) { }
-                else HitIce(step, p);
+                bool inner = Math.Abs(x - c.X) <= 1 && Math.Abs(y - c.Y) <= 1;
+                if (HasBlock(x, y)) { if (inner) HitBlock(step, BlockAt(p)); continue; }
+                if (curtains[x, y] > 0) { if (inner) HitCurtain(step, p); continue; }
+                if (inner && BreakChain(step, p)) continue;
+                if (chain[x, y]) continue;
+                if (inner) HitIce(step, p);
+                Piece piece = cells[x, y];
+                if (piece.IsEmpty || piece.IsSpecial || clearSet.Contains(p)) continue;
+                // Yeni tas eski rengiyle ayni olmaz ve hazir bir uclu olusturmaz (sis bedava zincir vermesin).
+                int color = piece.Color, guard = 0;
+                do { color = smokeRng.Next(Colors); }
+                while (guard++ < 40 && Colors > 1 && (color == piece.Color || FormsRunAt(x, y, color)));
+                cells[x, y] = new Piece(color, Special.None);
+                step.Changed.Add((p, cells[x, y]));
             }
     }
 

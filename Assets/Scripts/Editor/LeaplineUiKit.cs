@@ -40,6 +40,9 @@ public static partial class LeaplineUiKit
     // Oyundaki notalar: beyaz nota tel rengine boyanir; altin nota 5 sayar; bozuk nota (morumsu, catlak) can goturur.
     public static Sprite NoteWhite, NoteGold, NoteSour;
     public static Sprite PianoBody, PianoInterior, PianoLid, PianoHammer;
+    // Tahta alti karakter guclendirmeleri: DJ, Cadi, Saksafoncu, Korgi (kapak karakterleri).
+    public static readonly Sprite[] BoosterFaces = new Sprite[4];
+    public static readonly string[] BoosterFaceNames = { "DJ", "Witch", "Sax", "Corgi" };
     public static TMP_FontAsset Font;
     public static Material FontOutline;
     public static Material FontSoft;
