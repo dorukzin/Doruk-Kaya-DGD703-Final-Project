@@ -212,6 +212,8 @@ public class MascotGuide : MonoBehaviour
     private Vector2 bubbleHome;
     private RectTransform tipPanel;
     private TextMeshProUGUI tipText;
+    private CanvasGroup tipGroup;
+    private bool tipSticky;
 
     // Ipucu paneli: ekranin altinda dikdortgen kutu; ROKO solda, govdesi kutunun alt kenarindan baslar,
     // kafasi ustten tasar; yazi sagda. Karartma yok, dokunuslar tahtaya gider.
@@ -232,10 +234,19 @@ public class MascotGuide : MonoBehaviour
         bg.pixelsPerUnitMultiplier = bubbleImage != null ? bubbleImage.pixelsPerUnitMultiplier : 1f;
         bg.color = bubbleImage != null ? bubbleImage.color : new Color(0.5f, 0.2f, 0.1f);
         // Ipucu kutusuna dokununca kutu kapanir (tahtanin geri kalani dokunusu almaya devam eder).
+        // Kutu dokunusu kendisi tutar: altindaki tuslara (menu alt bari, guclendirmeler) gecmez.
+        // Kalici ipucunda (menudeki "SEVIYE 1'e dokun") kutu kapanmaz, sadece hafifce sallanir.
         bg.raycastTarget = true;
+        tipGroup = tipPanel.gameObject.AddComponent<CanvasGroup>();
         var dismiss = tipPanel.gameObject.AddComponent<Button>();
         dismiss.transition = Selectable.Transition.None;
-        dismiss.onClick.AddListener(() => { if (tipMode) HideTip(null); });
+        dismiss.onClick.AddListener(() =>
+        {
+            if (!tipMode) return;
+            if (!tipSticky) { HideTip(null); return; }
+            tipPanel.DOKill(true);
+            tipPanel.DOPunchScale(new Vector3(0.03f, 0.03f, 0f), 0.25f, 6).SetLink(tipPanel.gameObject);
+        });
 
         var face = new GameObject("TipRoko", typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
         face.SetParent(tipPanel, false);
@@ -314,9 +325,13 @@ public class MascotGuide : MonoBehaviour
         faceLoop = null;
     }
 
-    public void ShowTip(string text)
+    public void ShowTip(string text) => ShowTip(text, false);
+
+    public void ShowTip(string text, bool sticky)
     {
         if (tipPanel == null) BuildTipPanel();
+        tipSticky = sticky;
+        tipGroup.ignoreParentGroups = true; // root dokunus almaz ama kutu alir
         LayoutPanel(false);
         SetFace(0);
         StartFaces();
@@ -345,6 +360,8 @@ public class MascotGuide : MonoBehaviour
         tipPanel.DOAnchorPosY(-300f, 0.3f).SetEase(Ease.InBack).SetLink(tipPanel.gameObject).OnComplete(() =>
         {
             tipMode = false;
+            tipSticky = false;
+            tipGroup.ignoreParentGroups = false;
             tipPanel.gameObject.SetActive(false);
             root.gameObject.SetActive(false);
             var dim = root.GetComponent<Image>();
@@ -415,6 +432,8 @@ public class MascotGuide : MonoBehaviour
         root.DOFade(1f, 0.25f).SetLink(root.gameObject);
 
         if (tipPanel == null) BuildTipPanel();
+        tipSticky = false;
+        tipGroup.ignoreParentGroups = false;
         mascot.gameObject.SetActive(false);
         bubble.gameObject.SetActive(false);
         LayoutPanel(true);

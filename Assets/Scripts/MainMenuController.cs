@@ -143,11 +143,11 @@ public class MainMenuController : MonoBehaviour
         switch (TourStep)
         {
             case 0:
-                pager.GoTo(PageHome);
+                TourGo(PageHome);
                 guide.Play(MascotGuide.TabHome, ShowLevelTip);
                 break;
             case TourPlaying:
-                pager.GoTo(PageHome);
+                TourGo(PageHome);
                 if (PlayerData.IsLevelCleared(2)) RunOverview();
                 else ShowLevelTip();
                 break;
@@ -157,9 +157,35 @@ public class MainMenuController : MonoBehaviour
         }
     }
 
+    // Tur bitene kadar ya da ROKO konusurken alt sekmeler ve sayfa kaydirma kilitli; sayfalari sadece tur degistirir.
+    private bool NavLocked => !isLeaving && guide != null && (TourStep < TourDone || guide.IsShowing);
+    private CanvasGroup navGroup;
+
+    private void TourGo(int page)
+    {
+        if (isLeaving) return;
+        pager.Locked = false;
+        pager.GoTo(page);
+        pager.Locked = NavLocked;
+    }
+
+    private void Update()
+    {
+        if (isLeaving) return;
+        bool locked = NavLocked;
+        pager.Locked = locked;
+        if (navBar == null) return;
+        if (navGroup == null)
+        {
+            navGroup = navBar.GetComponent<CanvasGroup>();
+            if (navGroup == null) navGroup = navBar.gameObject.AddComponent<CanvasGroup>();
+        }
+        navGroup.interactable = !locked;
+    }
+
     private void ShowLevelTip()
     {
-        guide.ShowTip(Loc.F("Tap LEVEL {0} to play!", PlayerData.UnlockedLevel));
+        guide.ShowTip(Loc.F("Tap LEVEL {0} to play!", PlayerData.UnlockedLevel), true);
     }
 
     // Oyunun tamami tek seferde: her sayfaya gidilir, ROKO o sayfayi anlatir, sonra bir sonrakine gecilir.
@@ -189,7 +215,7 @@ public class MainMenuController : MonoBehaviour
     private void TourPage(int page, string key, System.Action next)
     {
         if (isLeaving) return;
-        pager.GoTo(page);
+        TourGo(page);
         DOVirtual.DelayedCall(0.45f, () => guide.Play(key, next)).SetLink(gameObject);
     }
 
